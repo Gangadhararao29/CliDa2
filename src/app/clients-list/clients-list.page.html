@@ -26,8 +26,8 @@
 
 
   <div class="collapse sticky-top" id="collapseExample">
-    <div class="d-flex align-items-center">
-      <ion-searchbar #searchbar animated="true" color="light" placeholder="Search clients here..."
+    <div class="d-flex align-items-center" *ngIf="!isLeases">
+      <ion-searchbar #searchbar animated="true" color="light" placeholder="Search: client, amount, rate, year"
         [(ngModel)]="clientSearchValue" enterkeyhint="search" show-clear-button="focus"></ion-searchbar>
       <ion-button color="light" routerLink="adv-search" class="me-2">
         <ion-icon name="funnel-outline" slot="icon-only"></ion-icon>
@@ -59,10 +59,18 @@
   }
 
   <ng-template #noRecordsTpl>
-    <div class="text-muted mt-3 px-2" [attr.data-bs-theme]="theme">
-      No records found <br>
-      Try adjusting your search criteria. <br>
-      You can also search by client name, amount, year, or interest rate.
+    <div class="text-center text-muted py-2 px-3" [attr.data-bs-theme]="theme" role="status">
+      <p class="fw-semibold mb-1">No records found</p>
+      <p class="small mb-3">Try adjusting your search criteria.</p>
+
+      <div class="small text-start d-inline-block">
+        <span class="d-block mb-1">You can also search by:</span>
+        <ul class="list-unstyled mb-0 ps-3">
+          <li>Amount — e.g. <code>50K</code>, <code>100K</code></li>
+          <li>Year — e.g. <code>2026</code></li>
+          <li>Interest rate — e.g. <code>1.5</code></li>
+        </ul>
+      </div>
     </div>
   </ng-template>
 

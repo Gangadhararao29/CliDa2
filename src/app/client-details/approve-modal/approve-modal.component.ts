@@ -17,9 +17,14 @@ export class ApproveModalComponent implements OnInit {
   approveDataId: any;
   hideApprovedControls = true;
   approvedAmount = 0;
+  closingAmount = 0;
   isd = Intl.NumberFormat('en-IN');
   today: string;
   theme: string;
+
+  get remainingBalance(): number {
+    return this.approvedAmount - this.closingAmount;
+  }
 
   constructor(
     private modalController: ModalController,
@@ -33,6 +38,7 @@ export class ApproveModalComponent implements OnInit {
     this.theme = this.commonService.getTheme();
     this.hideApprovedControls = true;
     this.approvedAmount = 0;
+    this.closingAmount = 0;
   }
 
   onSubmit(formRef) {
@@ -95,9 +101,10 @@ export class ApproveModalComponent implements OnInit {
     }
 
     if (event.target.name === 'closedAmount') {
+      this.closingAmount = Number(event.target.value) || 0;
       this.approvedAmount =
         data.principal + this.calculateInterest(data, closedOn.value);
-      if (Math.round(event.target.value) !== Math.round(this.approvedAmount)) {
+      if (Math.round(this.closingAmount) !== Math.round(this.approvedAmount)) {
         this.hideApprovedControls = false;
       } else {
         this.hideApprovedControls = true;
