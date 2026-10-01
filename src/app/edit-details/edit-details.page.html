@@ -95,7 +95,7 @@
           <div class="text-muted small me-2" style="min-width:4.5rem; text-align:right">{{ splitAmounts.first |
             number:'1.0-2' }}</div>
           <ion-range class="flex-grow-1" name="splitSlider" [(ngModel)]="sliderValue" [min]="25" [max]="75" [step]="25"
-            [ticks]="true" [snaps]="true" (ionChange)="onSliderChange($event)" color="primary">
+            [ticks]="true" [snaps]="true" (ionChange)="onSliderChange($event, principal.value)" color="primary">
           </ion-range>
           <div class="text-muted small ms-2" style="min-width:4.5rem; text-align:left">{{ splitAmounts.second |
             number:'1.0-2' }}</div>
@@ -106,7 +106,7 @@
         }
       </div>
 
-      <ion-button fill="clear" class="text-capitalize" (click)="toggleSplitMode()">
+      <ion-button fill="clear" class="text-capitalize" (click)="toggleSplitMode(principal.value)">
         <ion-icon name="git-compare-outline" [class.text-primary]="splitMode"
           [class.text-muted]="!splitMode"></ion-icon>
         <span class="ms-1" [class.text-primary]="splitMode" [class.text-muted]="!splitMode">Split</span>

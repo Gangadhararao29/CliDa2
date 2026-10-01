@@ -23,6 +23,19 @@ export class LeaseService {
     }
   }
 
+  async cleanLeaseClients() {
+    try {
+      const leases = await this.getLeaseClients();
+      leases.forEach(async (lease) => {
+        lease.closedTrans = lease.closedTrans.sort((a,b) => b.year - a.year);
+        lease.lastPaidYear = lease.closedTrans[0].year
+        await this.saveLeaseClients(lease);
+      });
+    } catch (e) {
+      console.error('Error cleaning lease clients:', e);
+    }
+  }
+
   async saveLeaseClients(client) {
     try {
       const existing = await this.db

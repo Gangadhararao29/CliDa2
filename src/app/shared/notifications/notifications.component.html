@@ -1,86 +1,90 @@
 <!-- Notification Settings Card -->
 <ion-card color="light">
   <ion-card-header class="py-2">
-    <ion-card-title style="font-size: 1.1rem;" class="d-flex align-items-center">
+    <ion-card-title class="d-flex align-items-center fs-5">
       <ion-icon name="notifications-outline" color="primary" class="me-2"></ion-icon>
       Notifications
     </ion-card-title>
   </ion-card-header>
 
   <ion-card-content>
-    <!-- Main Toggle -->
-    <ion-item lines="full" color="light">
-      <ion-toggle [(ngModel)]="notificationSettings.enabled" (ionChange)="onNotificationToggle()">
-        <ion-label>
-          Payment Reminders
-        </ion-label>
-        <ion-note><span class="scrolling-text">Get notified about long-running transactions</span></ion-note>
-      </ion-toggle>
-    </ion-item>
+    <ion-list lines="full" class="bg-transparent p-0">
 
-    <!-- Conditional Settings -->
-    <ng-container *ngIf="notificationSettings.enabled">
-      <!-- Trigger After -->
-      <ion-item lines="full" color="light">
-        <ion-label>Trigger After <br />
-          <small>Minimum transaction age</small>
+      <!-- Main toggle: label + toggle as siblings (ion-note/ion-label inside ion-toggle isn't supported) -->
+      <ion-item color="light">
+        <ion-label class="ion-text-wrap">
+          <h3>Payment Reminders</h3>
+          <p>Get notified about long-running transactions</p>
         </ion-label>
+        <ion-toggle slot="end" aria-label="Payment reminders" [(ngModel)]="notificationSettings.enabled"
+          (ionChange)="onNotificationToggle()"></ion-toggle>
+      </ion-item>
 
-        <ion-select slot="end" [(ngModel)]="notificationSettings.minimumAgeYears"
-          (ionChange)="saveNotificationSettings()" interface="popover">
+      @if (notificationSettings.enabled) {
+      <!-- Trigger after -->
+      <ion-item color="light">
+        <ion-label class="ion-text-wrap">
+          <h3>Trigger After</h3>
+          <p>Minimum transaction age</p>
+        </ion-label>
+        <ion-select slot="end" aria-label="Minimum transaction age" interface="popover"
+          [(ngModel)]="notificationSettings.minimumAgeYears" (ionChange)="saveNotificationSettings()">
           <ion-select-option [value]="1">1 Year</ion-select-option>
           <ion-select-option [value]="2">2 Years</ion-select-option>
           <ion-select-option [value]="3">3 Years</ion-select-option>
         </ion-select>
       </ion-item>
 
-      <!-- Notify Before -->
-      <ion-item lines="full" color="light">
-        <ion-label>Notify Before <br />
-          <small>Time before threshold</small>
+      <!-- Notify before -->
+      <ion-item color="light">
+        <ion-label class="ion-text-wrap">
+          <h3>Notify Before</h3>
+          <p>Time before threshold</p>
         </ion-label>
-
-        <ion-select slot="end" [(ngModel)]="notificationSettings.notifyBeforeMonths"
-          (ionChange)="saveNotificationSettings()" interface="popover">
+        <ion-select slot="end" aria-label="Time before threshold" interface="popover"
+          [(ngModel)]="notificationSettings.notifyBeforeMonths" (ionChange)="saveNotificationSettings()">
           <ion-select-option [value]="1">1 Month</ion-select-option>
           <ion-select-option [value]="4">4 Months</ion-select-option>
           <ion-select-option [value]="6">6 Months</ion-select-option>
         </ion-select>
       </ion-item>
 
-      <!-- Reminder Interval -->
-      <ion-item lines="full" color="light">
-        <ion-label class="ion-text-wrap d-flex flex-column">
-          <span>Reminder Frequency</span>
+      <!-- Reminder interval -->
+      <ion-item color="light">
+        <ion-label class="ion-text-wrap">
+          <h3>Reminder Frequency</h3>
+          <p>How often to repeat</p>
         </ion-label>
-        <ion-select [(ngModel)]="notificationSettings.reminderIntervalMonths"
-          (ionChange)="saveNotificationSettings()" interface="popover" slot="end">
+        <ion-select slot="end" aria-label="Reminder frequency" interface="popover"
+          [(ngModel)]="notificationSettings.reminderIntervalMonths" (ionChange)="saveNotificationSettings()">
           <ion-select-option [value]="1">Every 1 Month</ion-select-option>
           <ion-select-option [value]="2">Every 2 Months</ion-select-option>
           <ion-select-option [value]="3">Every 3 Months</ion-select-option>
         </ion-select>
       </ion-item>
 
-      <!-- View Notifications Button -->
+      <!-- View notifications -->
       <ion-item button lines="none" color="light" (click)="openNotifications()">
         <ion-icon name="mail-unread-outline" slot="start" color="secondary"></ion-icon>
         <ion-label>View Notifications</ion-label>
-        <ion-badge color="danger" slot="end" *ngIf="notifications.length > 0">
-          {{ notifications.length }}
-        </ion-badge>
+        @if (notifications.length > 0) {
+        <ion-badge color="danger" slot="end">{{ notifications.length }}</ion-badge>
+        }
       </ion-item>
-    </ng-container>
+      }
+
+    </ion-list>
   </ion-card-content>
 </ion-card>
 
 <!-- Notification Modal -->
-<ion-modal #modal2 [isOpen]="isNotificationModalOpen" (ionModalDidDismiss)="isNotificationModalOpen = false">
+<ion-modal [isOpen]="isNotificationModalOpen" (didDismiss)="isNotificationModalOpen = false">
   <ng-template>
     <ion-header translucent class="ion-no-border">
       <ion-toolbar>
         <ion-title>Notifications</ion-title>
         <ion-buttons slot="end">
-          <ion-button fill="clear" (click)="isNotificationModalOpen = false">
+          <ion-button fill="clear" aria-label="Close" (click)="isNotificationModalOpen = false">
             <ion-icon name="close-outline" slot="icon-only"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -89,10 +93,10 @@
 
     <ion-content [attr.data-bs-theme]="theme">
 
-      @if(notifications.length){
+      @if (notifications.length) {
       <div class="d-flex justify-content-between align-items-center mx-3 mt-2">
-        <span class="text-uppercase text-muted fw-semibold ps-1">
-          {{ notifications.length }} Message{{notifications.length > 1 ? 's' : '' }}
+        <span class="text-uppercase text-body-secondary fw-semibold ps-1">
+          {{ notifications.length }} Message{{ notifications.length > 1 ? 's' : '' }}
         </span>
         <ion-button fill="clear" size="small" color="danger" (click)="clearAllNotifications()">
           <ion-icon name="trash-outline" slot="start"></ion-icon>
@@ -100,50 +104,54 @@
         </ion-button>
       </div>
 
-      <ion-list [inset]="true" style="--ion-item-background: transparent; background: transparent;" class="mx-3 my-0">
-        @for (note of notifications; track $index) {
+      <ion-list lines="none" class="bg-transparent mx-3 my-0 p-0">
+        @for (note of notifications; track note) {
+        @let detail = note.body.split('|')[1];
         <ion-item-sliding>
-          <ion-item [button]="true" detail="false" (click)="markAsRead(note)" color="light" class="mb-3 rounded">
-            <div class="unread-indicator-wrapper" slot="start">
-              <div class="unread-indicator" [class.opacity-0]="note.read"></div>
-            </div>
-            <ion-label>
+          <ion-item button detail="false" color="light" class="mb-3 rounded" (click)="markAsRead(note)">
 
-              <span class="note-title">{{note.name}}</span>
-              <span class="text-muted">{{note.body.split('|')[1]}}</span>
+            <!-- Unread dot: keeps its space when read so rows stay aligned -->
+            <ion-icon slot="start" name="ellipse" color="primary" class="fs-6 me-0" aria-hidden="true"
+              [class.opacity-0]="note.read"></ion-icon>
+
+            <ion-label class="ion-text-wrap">
+              <h2 class="fw-semibold">{{ note.name }}</h2>
+              <p>{{ detail }}</p>
               <div class="d-flex justify-content-between align-items-center mt-1">
-                <div>
+                <div class="d-flex align-items-center text-body-secondary">
                   <ion-icon name="calendar-outline" color="secondary" class="me-1"></ion-icon>
-                  <span class="text-muted">{{ note.startDate | date:'dd/MM/yyyy' }}</span>
+                  {{ note.startDate | date : 'dd/MM/yyyy' }}
                 </div>
                 <div class="fw-bold text-primary fs-5">
-                  ₹{{ note.principal }}
+                  {{ note.principal | currency : 'INR' : 'symbol' : '1.0-0' : 'en-IN' }}
                 </div>
               </div>
             </ion-label>
-            <div class="metadata-end-wrapper" slot="end">
+
+            <div slot="end" class="d-flex align-items-center gap-1">
               <ion-note>{{ getFormattedDate(note.createdAt) }}</ion-note>
               <ion-icon name="chevron-forward"></ion-icon>
             </div>
           </ion-item>
+
           <ion-item-options side="end">
-            <ion-item-option color="primary" (click)="openNoteRecord(note)">
+            <ion-item-option color="primary" aria-label="View record" (click)="openNoteRecord(note)">
               <ion-icon name="eye-outline" slot="icon-only"></ion-icon>
             </ion-item-option>
-            <ion-item-option color="danger" (click)="dismissNotification(note)" expandable="false">
+            <ion-item-option color="danger" aria-label="Dismiss notification" (click)="dismissNotification(note)">
               <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
             </ion-item-option>
           </ion-item-options>
         </ion-item-sliding>
         }
       </ion-list>
-      }
-      @else {
-      <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted text-center px-4">
-        <ion-icon name="notifications-off-outline" class="mb-3" style="font-size: 4.5rem; opacity: 0.5;"></ion-icon>
+      } @else {
+      <div class="d-flex flex-column align-items-center justify-content-center text-body-secondary text-center px-4 py-5 my-5">
+        <ion-icon name="notifications-off-outline" class="display-2 opacity-50 mb-3"></ion-icon>
         <h4 class="fw-semibold mb-2">No Notifications</h4>
-        <p class="mb-0" style="opacity: 0.7;">You're all caught up! Notifications will appear here when you have
-          payment reminders.</p>
+        <p class="mb-0 opacity-75">
+          You're all caught up! Notifications will appear here when you have payment reminders.
+        </p>
       </div>
       }
 

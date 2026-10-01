@@ -4,197 +4,175 @@
       <ion-back-button></ion-back-button>
     </ion-buttons>
     <ion-title>Logs</ion-title>
-    <ion-buttons slot="primary">
-      <ion-button (click)="showClearLogsAlert()">
+    <ion-buttons slot="end">
+      <ion-button aria-label="Clear logs" (click)="showClearLogsAlert()">
         <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
+<!-- Reusable: renders multi-line text without needing `white-space: pre-line` -->
+<ng-template #textLines let-text>
+  @for (line of text?.split('\n'); track $index) {
+  <div>{{ line }}</div>
+  }
+</ng-template>
 
-  @if(logData?.length == 0){
-  <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted text-center"
-    [attr.data-bs-theme]="theme">
-    <ion-icon name="journal-outline" class="mb-3" style="font-size: 4rem"></ion-icon>
+<ion-content [attr.data-bs-theme]="theme">
+
+  <!-- Empty state -->
+  @if (!logData?.length) {
+  <div class="d-flex flex-column align-items-center justify-content-center text-body-secondary text-center py-5 my-5">
+    <ion-icon name="journal-outline" class="display-3 mb-3"></ion-icon>
     <h4>No logs found</h4>
   </div>
   }
 
-  <div class="container" [attr.data-bs-theme]="theme">
+  <div class="container">
 
-    @for (group of logDataGroup; track $index) {
-    <!-- Group header -->
-    <div class="sticky-group-header">
-      <ion-item button color="light" class="rounded-3 my-2" (click)="toggleGroup(group.modifiedOn)">
-        <ion-label>{{ group.modifiedOn | date : 'MMMM dd, yyyy'}}</ion-label>
-        <ion-icon slot="end" [name]="expandedGroups[group.modifiedOn] ? 'chevron-up' : 'chevron-down'">
-        </ion-icon>
-      </ion-item>
-    </div>
+    @for (group of logDataGroup; track group.modifiedOn) {
+    <ion-item-group>
 
-    <!-- Collapsible content -->
-    @if(expandedGroups[group.modifiedOn]){
+      <!-- Group header: sticky only within its own group -->
+      <ion-item-divider sticky color="light" class="rounded-3 my-2" role="button"
+        [attr.aria-expanded]="!!expandedGroups[group.modifiedOn]" (click)="toggleGroup(group.modifiedOn)">
+        <ion-label>{{ group.modifiedOn | date : 'MMMM dd, yyyy' }}</ion-label>
+        <ion-badge color="medium" style="margin-left: 5px !important">{{ group.logs.length }}</ion-badge>
+        <ion-icon slot="end" [name]="expandedGroups[group.modifiedOn] ? 'chevron-up' : 'chevron-down'"></ion-icon>
+      </ion-item-divider>
 
-    @for (log of group.logs; track $index) {
-    <ion-card color="light" class="mb-2 rounded-3">
-      <ion-card-content>
+      @if (expandedGroups[group.modifiedOn]) {
+      @for (log of group.logs; track $index) {
+      <ion-card color="light" class="mx-0 my-2">
+        <ion-card-content class="d-flex align-items-start gap-3">
 
-        <!-- New / Delete block -->
-        @if(['new','delete'].includes(log.operation)) {
-        <div class="d-flex">
-          <!-- Left section -->
+          <!-- LEFT: details -->
           <div class="flex-grow-1">
-            <span class="fw-semibold fs-6">{{log.data.name}}</span> <br>
-            <span class="text-muted">
-              {{log.data.interest}}
-              <span class="mx-1">•</span>
-              {{log.data.startDate}}
-            </span> <br>
 
-            @if(log.data.comments){
-            <span class="small mt-1 text-muted" style="white-space: pre-line;">{{ log.data.comments }}</span> <br>
-            }
-
-            @if (log.data.closedAmount > 0 && log.data.closedOn) {
-            <span class="mt-1 text-success">
-              {{ log.data.closedOn }} • {{ log.data.closedAmount | currency:'INR':'symbol':'1.0-0':'en-IN' }}
-            </span>
-            }
-          </div>
-
-          <!-- Right section -->
-          <div class="text-end">
-            <ion-badge [color]="getStatusColor(log.operation)">{{log.operation}}</ion-badge>
-
-            <div class="fw-bold fs-5">
-              {{ log.data.principal | currency:'INR':'symbol':'1.0-0':'en-IN' }}
+            <!-- New / Delete -->
+            @if (['new', 'delete'].includes(log.operation)) {
+            @let d = log.data;
+            <div class="fw-semibold">{{ d.name }}</div>
+            <div class="text-body-secondary">
+              {{ d.interest }}<span class="mx-1">•</span>{{ d.startDate }}
             </div>
 
-          </div>
-        </div>
-        }
-
-        <!-- Edit / Edit -Approve block -->
-        @if(['edit','edit - approve'].includes(log.operation)) {
-        <div class="d-flex">
-          <!-- Left section -->
-          <div class="flex-grow-1">
-            <span class="fw-semibold fs-6">{{log.orgData.name}}</span> <br>
-            <span class="text-muted">
-
-              @if(log.orgData.interest !== log.newData.interest){
-              <del>{{log.orgData.interest}}</del> &#x2192;
-              <span>{{log.newData.interest}}</span> <br>
-              }
-              @else {
-              <span>{{log.newData.interest}}</span> •
-              }
-
-              @if(log.orgData.startDate !== log.newData.startDate){
-              <del>{{log.orgData.startDate}}</del> &#x2192;
-              }
-              <span>{{log.newData.startDate}}</span> <br>
-            </span>
-
-            @if(log.orgData.comments !== log.newData.comments){
-            <span class="small mt-1 text-muted" style="white-space: pre-line;">
-              <del>{{ log.orgData.comments }}</del> <br>
-              {{ log.newData.comments }}<br>
-            </span>
-            }
-
-            @if ((log.orgData.closedOn || log.newData.closedOn) && log.orgData.closedOn !== log.newData.closedOn) {
-            <div class="mt-1 text-success">
-              <del>{{ log.orgData.closedOn }}</del>
-              {{ log.newData.closedOn }}
-
-              @if (log.orgData.closedOn == log.newData.closedOn) {
-              <span class="mx-1">•</span>
-              }
-              <br>
-
-              <del>{{ log.orgData.closedAmount }}</del>
-              <span class="strong">
-                {{ log.newData.closedAmount | currency:'INR':'symbol':'1.0-0':'en-IN' }}
-              </span>
+            @if (d.comments) {
+            <div class="small text-body-secondary mt-1">
+              <ng-container *ngTemplateOutlet="textLines; context: { $implicit: d.comments }"></ng-container>
             </div>
             }
-          </div>
 
-          <!-- Right section -->
-          <div class="text-end ms-3">
-            <ion-badge [color]="getStatusColor(log.operation)" class="mb-2">{{log.operation}}</ion-badge>
+            @if (d.closedAmount > 0 && d.closedOn) {
+            <div class="text-success mt-1">
+              {{ d.closedOn }}<span class="mx-1">•</span>{{ d.closedAmount | currency:'INR':'symbol':'1.0-0':'en-IN' }}
+            </div>
+            }
+            }
 
-            <div class="fw-bold fs-5">
+            <!-- Edit / Edit - approve -->
+            @if (['edit', 'edit - approve'].includes(log.operation)) {
+            @let o = log.orgData;
+            @let n = log.newData;
+            <div class="fw-semibold">{{ o.name }}</div>
+            <div class="text-body-secondary">
+              @if (o.interest !== n.interest) {
+              <del>{{ o.interest }}</del> &#x2192;
+              }
+              {{ n.interest }}
+              <span class="mx-1">•</span>
+              @if (o.startDate !== n.startDate) {
+              <del>{{ o.startDate }}</del> &#x2192;
+              }
+              {{ n.startDate }}
+            </div>
 
-              @if (log.orgData.principal !== log.newData.principal) {
+            @if (o.comments !== n.comments) {
+            <div class="small text-body-secondary mt-1">
               <del>
-                {{ log.orgData.principal }}<br>
+                <ng-container *ngTemplateOutlet="textLines; context: { $implicit: o.comments }"></ng-container>
               </del>
+              <ng-container *ngTemplateOutlet="textLines; context: { $implicit: n.comments }"></ng-container>
+            </div>
+            }
+
+            @if ((o.closedOn || n.closedOn) && (o.closedOn !== n.closedOn || o.closedAmount !== n.closedAmount)) {
+            <div class="text-success mt-1">
+              @if (o.closedOn && o.closedOn !== n.closedOn) {
+              <del>{{ o.closedOn }}</del>
               }
-
-              {{ log.newData.principal | currency:'INR':'symbol':'1.0-0':'en-IN' }}
-
+              {{ n.closedOn }}
+              <span class="mx-1">•</span>
+              @if (o.closedAmount !== n.closedAmount) {
+              <del>{{ o.closedAmount | currency:'INR':'symbol':'1.0-0':'en-IN' }}</del>
+              }
+              <span class="fw-bold">{{ n.closedAmount | currency:'INR':'symbol':'1.0-0':'en-IN' }}</span>
             </div>
-          </div>
-        </div>
+            }
+            }
 
-        }
-
-        <!-- Bulk approve / delete section -->
-        @if(['bulk approve','bulk new','bulk delete'].includes(log.operation)) {
-        <div class="d-flex">
-          <!-- Left section -->
-          <div class="flex-grow-1">
-            <span class="fw-semibold fs-6">{{log.bulkData.name}}</span> <br>
+            <!-- Bulk approve / new / delete -->
+            @if (['bulk approve', 'bulk new', 'bulk delete'].includes(log.operation)) {
+            <div class="fw-semibold">{{ log.bulkData.name }}</div>
 
             @for (record of log.bulkData.data; track $index) {
-            <div class="text-muted">
-              {{ record.principal }}
-              <span class="mx-1">•</span>
-              {{ record.interest }}
-              <span class="mx-1">•</span>
-              {{ record.startDate }}
+            <div class="text-body-secondary">
+              {{ record.principal }}<span class="mx-1">•</span>{{ record.interest }}<span class="mx-1">•</span>{{
+              record.startDate }}
             </div>
             }
 
-            @for (record of log.bulkData.data; track $index) {
-            <span class="text-success mt-1 fw-bold">
-              @let amount = log.operation == 'bulk approve' ? record.closedAmount : record.principal;
-              {{ $first ? '' : amount >= 0 ? ' + ' : ' - ' }}
-              {{ amount > 0 ? (amount).toFixed() : (-1 * amount).toFixed() }}
-            </span>
-            }
-
-            @if(log.operation == 'bulk delete'){
-            <br>
-            <small class="text-muted" style="white-space: pre-line">
+            <div class="text-success fw-bold mt-1">
               @for (record of log.bulkData.data; track $index) {
-              {{ record.comments ? record.comments + `\n` : '' }}
+              @let amount = log.operation == 'bulk approve' ? record.closedAmount : record.principal;
+              {{ $first ? '' : amount >= 0 ? ' + ' : ' - ' }}{{ amount > 0 ? amount.toFixed() : (-1 * amount).toFixed()
+              }}
               }
-            </small>
+            </div>
+
+            @if (log.operation == 'bulk delete') {
+            <div class="small text-body-secondary mt-1">
+              @for (record of log.bulkData.data; track $index) {
+              @if (record.comments) {
+              <ng-container *ngTemplateOutlet="textLines; context: { $implicit: record.comments }"></ng-container>
+              }
+              }
+            </div>
+            }
             }
           </div>
 
-          <!-- Right section -->
-          <div class="text-end ms-3">
-            <ion-badge [color]="getStatusColor(log.operation)" class="mb-2">{{log.operation}}</ion-badge>
+          <!-- RIGHT: badge + amount -->
+          <div class="d-flex flex-column align-items-end text-end">
+            <div class="mb-1">
+              <ion-badge [color]="getStatusColor(log.operation)">{{ log.operation }}</ion-badge>
+            </div>
 
             <div class="fw-bold fs-5">
+              @if (['new', 'delete'].includes(log.operation)) {
+              {{ log.data.principal | currency:'INR':'symbol':'1.0-0':'en-IN' }}
+              }
+
+              @if (['edit', 'edit - approve'].includes(log.operation)) {
+              @if (log.orgData.principal !== log.newData.principal) {
+              <del class="d-block fs-6 text-body-secondary">{{ log.orgData.principal }}</del>
+              }
+              {{ log.newData.principal | currency:'INR':'symbol':'1.0-0':'en-IN' }}
+              }
+
+              @if (['bulk approve', 'bulk new', 'bulk delete'].includes(log.operation)) {
               {{ getBulkAmount(log.bulkData.data, log.operation) | currency:'INR':'symbol':'1.0-0':'en-IN' }}
+              }
             </div>
-
           </div>
-        </div>
-        }
 
-      </ion-card-content>
+        </ion-card-content>
+      </ion-card>
+      }
+      }
 
-    </ion-card>
-    }
-    }
+    </ion-item-group>
     }
 
   </div>

@@ -74,12 +74,12 @@ export class EditDetailsPage {
     this.formRefVariable.form.controls.recordType.setValue(event);
   }
 
-  toggleSplitMode() {
+  toggleSplitMode(principal : number) {
     if (this.clientRecord.closedOn) {
       return;
     }
 
-    const total = Math.abs(this.clientRecord.principal || 0);
+    const total = Math.abs(principal || this.clientRecord.principal || 0);
     if (!total) {
       this.commonService.presentToast(
         'You need a valid principal amount before splitting.',
@@ -100,8 +100,8 @@ export class EditDetailsPage {
     }
   }
 
-  onSliderChange(event: any) {
-    const total = Math.abs(this.clientRecord.principal || 0);
+  onSliderChange(event: any, principal: number) {
+    const total = Math.abs(principal || this.clientRecord.principal || 0);
     const percent =
       typeof event === 'number'
         ? event

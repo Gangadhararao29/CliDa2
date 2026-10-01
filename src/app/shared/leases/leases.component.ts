@@ -60,7 +60,8 @@ export class LeasesComponent implements OnInit {
 
   getLeaseClients() {
     return this.leaseService.getLeaseClients().then((leases) => {
-      this.leaseClients = leases || [];
+      this.leaseClients =
+        leases.sort((a, b) => a.lastPaidYear - b.lastPaidYear) ?? [];
       if (this.leaseClients?.length > 0 && !this.openCalculator) {
         this.activeLease = this.activeLease ?? this.leaseClients[0];
         this.isHistoryOpen = true;

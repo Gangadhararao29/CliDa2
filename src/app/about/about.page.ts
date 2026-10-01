@@ -189,6 +189,7 @@ export class AboutPage {
   }
 
   cleanData() {
+    this.leaseService.cleanLeaseClients().then();
     this.dataBaseService.cleanClientsData().then((res) => {
       this.commonService.presentLoading('Cleaning data...', 1000).then(() => {
         this.commonService.presentToast(
