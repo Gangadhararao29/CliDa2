@@ -2,6 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed, waitForAsync } from '@angular/core/testing';
 
 import { AppComponent } from './app.component';
+import { AnalyticsTrackingService } from './analytics-tracking.service';
 
 describe('AppComponent', () => {
 
@@ -10,6 +11,14 @@ describe('AppComponent', () => {
     TestBed.configureTestingModule({
       declarations: [AppComponent],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      providers: [
+        {
+          provide: AnalyticsTrackingService,
+          useValue: {
+            trackAppOpen: jasmine.createSpy('trackAppOpen'),
+          },
+        },
+      ],
     }).compileComponents();
   }));
 

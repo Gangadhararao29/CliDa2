@@ -5,6 +5,7 @@ import { LocalStorageUtils, localStorConsts } from './shared/local-storage';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter, take } from 'rxjs';
 import { ConsoleLogService } from './services/console-log.service';
+import { AnalyticsTrackingService } from './analytics-tracking.service';
 
 @Component({
   selector: 'app-root',
@@ -19,9 +20,11 @@ export class AppComponent implements OnInit {
     private firebaseService: FirebaseService,
     private swUpdate: SwUpdate,
     private consoleLogService: ConsoleLogService,
+    private analyticsTrackingService: AnalyticsTrackingService,
   ) {}
 
   ngOnInit() {
+    this.analyticsTrackingService.trackAppOpen();
     this.setAppTheme();
     this.checkForSwUpdates();
 

@@ -17,6 +17,7 @@ import { DataBaseService } from './data-base.service';
 import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { CommonService } from './common.service';
 import { LeaseService } from './lease.service';
+import { AnalyticsTrackingService } from '../analytics-tracking.service';
 
 export interface AutoBackupSettings {
   enabled: boolean;
@@ -36,6 +37,7 @@ export class FirebaseService {
     private dataBaseService: DataBaseService,
     private commonService: CommonService,
     private leaseService: LeaseService,
+    private analyticsTrackingService: AnalyticsTrackingService,
   ) {}
 
   onAuthStateChanged(callback: (user: User | null) => void) {
@@ -45,11 +47,13 @@ export class FirebaseService {
   async signInWithGoogle(): Promise<User | null> {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(this.auth, provider);
+    this.analyticsTrackingService.trackUserLogin('Google');
     return result.user;
   }
 
   async signOutUser(): Promise<void> {
     await signOut(this.auth);
+    this.analyticsTrackingService.trackUserLogout();
   }
 
   async loadCloudData(uid: string): Promise<any> {
