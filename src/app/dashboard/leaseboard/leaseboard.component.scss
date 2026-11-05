@@ -1,0 +1,15 @@
+// Keep accordion surfaces transparent inside the light card.
+.dashboard-accordion {
+  background: transparent;
+}
+
+.item-transparent {
+  --background: transparent;
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
+
+ion-card {
+  margin: 15px 0px !important;
+  border-radius: 8px;
+}

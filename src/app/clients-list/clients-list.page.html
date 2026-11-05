@@ -1,21 +1,43 @@
-@let isCredits = tabSection === 'credits';
-@let isDebits = tabSection === 'debits';
-@let isLeases = tabSection === 'leases';
+@let isCredits = tabSection === 'credits'; @let isDebits = tabSection
+==='debits'; @let isLeases = tabSection === 'leases';
 
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-title class="pad-xs-0">
-      <ion-chip [ngClass]="{'tabActive': isCredits}" (click)="setListType('credits')">Credits</ion-chip>
-      <ion-chip [ngClass]="{'tabActive': isDebits}" (click)="setListType('debits')">Debits</ion-chip>
-      <ion-chip [ngClass]="{'tabActive': isLeases}" (click)="setListType('leases')">Leases</ion-chip>
+      <ion-chip
+        [ngClass]="{'tabActive': isCredits}"
+        (click)="setListType('credits')"
+        >Credits</ion-chip
+      >
+      <ion-chip
+        [ngClass]="{'tabActive': isDebits}"
+        (click)="setListType('debits')"
+        >Debits</ion-chip
+      >
+      <ion-chip
+        [ngClass]="{'tabActive': isLeases}"
+        (click)="setListType('leases')"
+        >Leases</ion-chip
+      >
     </ion-title>
     <ion-buttons slot="primary">
-      <ion-button [hidden]="isDataEmpty || isLeases" (click)="toggleSearch()" data-bs-toggle="collapse"
-        data-bs-target="#collapseExample">
-        <ion-icon name="search" slot="icon-only" [color]="isSearchVisible ? 'primary' : ''"></ion-icon>
+      <ion-button
+        [hidden]="isDataEmpty || isLeases"
+        (click)="toggleSearch()"
+        data-bs-toggle="collapse"
+        data-bs-target="#collapseExample"
+      >
+        <ion-icon
+          name="search"
+          slot="icon-only"
+          [color]="isSearchVisible ? 'primary' : ''"
+        ></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-progress-bar [hidden]="hideSkeletonText" type="indeterminate"></ion-progress-bar>
+    <ion-progress-bar
+      [hidden]="hideSkeletonText"
+      type="indeterminate"
+    ></ion-progress-bar>
   </ion-toolbar>
 </ion-header>
 
@@ -24,21 +46,34 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-
   <div class="collapse sticky-top" id="collapseExample">
     <div class="d-flex align-items-center" *ngIf="!isLeases">
-      <ion-searchbar #searchbar animated="true" color="light" placeholder="Search: client, amount, rate, year"
-        [(ngModel)]="clientSearchValue" enterkeyhint="search" show-clear-button="focus"></ion-searchbar>
+      <ion-searchbar
+        #searchbar
+        animated="true"
+        color="light"
+        placeholder="Search: client, amount, rate, year"
+        [(ngModel)]="clientSearchValue"
+        enterkeyhint="search"
+        show-clear-button="focus"
+      ></ion-searchbar>
       <ion-button color="light" routerLink="adv-search" class="me-2">
         <ion-icon name="funnel-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </div>
   </div>
 
-  @if(isDataEmpty && tabSection !== 'leases') {
-  <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted text-center px-4"
-    [attr.data-bs-theme]="theme">
-    <ion-icon name="server-outline" class="mb-3" style="font-size: 4rem"></ion-icon>
+  @let isTabDataAvailable = !isLeases && ((isCredits && creditData.length == 0)
+  || (isDebits && debitData.length == 0)); @if(isTabDataAvailable) {
+  <div
+    class="d-flex flex-column align-items-center justify-content-center h-100 text-muted text-center px-4"
+    [attr.data-bs-theme]="theme"
+  >
+    <ion-icon
+      name="server-outline"
+      class="mb-3"
+      style="font-size: 4rem"
+    ></ion-icon>
 
     <p class="mb-0 small">
       No records found.<br />
@@ -46,7 +81,7 @@
       at the bottom-right corner.
     </p>
   </div>
-  } @else if(tabSection === 'leases') {
+  } @else if(isLeases) {
   <app-leases [theme]="theme" #leaseCalculator></app-leases>
   } @else if(isDebits) {
   <app-datalist [dataList]="debitData" [clientSearchValue]="clientSearchValue">
@@ -59,7 +94,16 @@
   }
 
   <ng-template #noRecordsTpl>
-    <div class="text-center text-muted py-2 px-3" [attr.data-bs-theme]="theme" role="status">
+    <div
+      class="text-center text-muted px-3 py-2"
+      [attr.data-bs-theme]="theme"
+      role="status"
+    >
+      <ion-icon
+        name="search-outline"
+        slot="icon-only"
+        style="font-size: 4rem"
+      ></ion-icon>
       <p class="fw-semibold mb-1">No records found</p>
       <p class="small mb-3">Try adjusting your search criteria.</p>
 
@@ -74,7 +118,11 @@
     </div>
   </ng-template>
 
-  <ion-item color="medium" lines="none"></ion-item>
+  <ion-item
+    color="medium"
+    lines="none"
+    [hidden]="isTabDataAvailable"
+  ></ion-item>
 
   @if(!isLeases) {
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">

@@ -5,6 +5,8 @@ import { CommonService } from '../services/common.service';
 import { LoggingService } from '../services/logging.service';
 import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { FirebaseService } from '../services/firebase.service';
+import { LeaseService } from '../services/lease.service';
+import { LeaseClient } from '../calculator2/models/leaseClient.model';
 
 @Component({
   selector: 'app-dashboard',
@@ -37,6 +39,7 @@ export class DashboardPage {
   @ViewChild('chart2') chart2!: ElementRef;
   @ViewChild('chart3') chart3!: ElementRef;
   @ViewChild('chart4') chart4!: ElementRef;
+  leaseClients: LeaseClient[] | null = null;
 
   visibleChartIndex = 0; // 0: Line, 1: Pie, 2: Top Clients, 3: Interest
   nextChartIcon = 'pie-chart-sharp'; // Default next is pie
@@ -50,6 +53,7 @@ export class DashboardPage {
     cliSum: true,
     topEar: true,
     tips: true,
+    leaseBoard: true,
   };
   dashPref = this.defaultPref;
   user: any = null;
@@ -59,6 +63,7 @@ export class DashboardPage {
     private commonService: CommonService,
     private loggingService: LoggingService,
     private firebaseService: FirebaseService,
+    private leaseService: LeaseService,
   ) {
     this.math = Math;
   }
@@ -77,6 +82,9 @@ export class DashboardPage {
   }
 
   ionViewDidEnter() {
+    this.leaseService.getLeaseClients().then((leases) => {
+      this.leaseClients = leases;
+    });
     this.dataBaseService.getAllClientsDataWithKeys().then((res) => {
       this.totalClients = this.filterOpenData(res);
       this.totalArray = [];

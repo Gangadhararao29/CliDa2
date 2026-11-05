@@ -16,6 +16,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { FilterByYearPipe } from '../pipes/filter-by-year.pipe';
 import { SharedModule } from '../shared/shared.module';
+import { LeaseboardComponent } from './leaseboard/leaseboard.component';
 
 @NgModule({
   imports: [
@@ -34,6 +35,7 @@ import { SharedModule } from '../shared/shared.module';
     PieChartComponent,
     BarChartTopClientsComponent,
     BarChartInterestDistributionComponent,
+    LeaseboardComponent,
     FilterByYearPipe,
   ],
 })

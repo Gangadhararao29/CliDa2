@@ -22,7 +22,7 @@ export class ClientsListPage {
   debitData: Array<any> = [];
   creditData: Array<any> = [];
   leaseData: any[] = [];
-  tabSection = 'credits';
+  tabSection: string = 'credits';
   isSearchVisible = false;
   hideSkeletonText: boolean = false;
   theme: string = '';
