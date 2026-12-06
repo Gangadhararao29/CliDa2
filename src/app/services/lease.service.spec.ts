@@ -1,16 +1,66 @@
 import { TestBed } from '@angular/core/testing';
-
 import { LeaseService } from './lease.service';
 
 describe('LeaseService', () => {
   let service: LeaseService;
+  let collection: jasmine.SpyObj<any>;
+  let document: jasmine.SpyObj<any>;
+  let database: jasmine.SpyObj<any>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
     service = TestBed.inject(LeaseService);
+
+    document = jasmine.createSpyObj('LeaseDocument', ['get', 'update', 'delete']);
+    collection = jasmine.createSpyObj('LeaseCollection', ['doc', 'add', 'get']);
+    collection.doc.and.returnValue(document);
+    database = jasmine.createSpyObj('LocalBase', ['collection', 'delete']);
+    database.config = { debug: false };
+    database.collection.and.returnValue(collection);
+    (service as any).db = database;
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  describe('saveLeaseClients', () => {
+    it('updates a lease record when its ID already exists', async () => {
+      const client = { id: 12, name: 'North Farm' };
+      document.get.and.resolveTo({ ...client });
+      document.update.and.resolveTo();
+
+      await service.saveLeaseClients(client);
+
+      expect(database.collection).toHaveBeenCalledWith('leaseClients');
+      expect(collection.doc).toHaveBeenCalledWith({ id: 12 });
+      expect(document.update).toHaveBeenCalledWith(client);
+      expect(collection.add).not.toHaveBeenCalled();
+    });
+
+    it('adds a lease record when its ID does not exist', async () => {
+      const client = { id: 13, name: 'South Farm' };
+      document.get.and.resolveTo(null);
+      collection.add.and.resolveTo('new-key');
+
+      await service.saveLeaseClients(client);
+
+      expect(collection.add).toHaveBeenCalledWith(client);
+      expect(document.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('upLoadToCloud', () => {
+    it('returns lease clients in the cloud backup payload', async () => {
+      const clients = [{ id: 12, name: 'North Farm' }];
+      spyOn(service, 'getLeaseClients').and.resolveTo(clients);
+
+      await expectAsync(service.upLoadToCloud()).toBeResolvedTo({
+        name: 'LEASE_CLIENTS',
+        data: clients,
+      });
+    });
+
+    it('returns no payload when there are no lease clients', async () => {
+      spyOn(service, 'getLeaseClients').and.resolveTo([]);
+
+      await expectAsync(service.upLoadToCloud()).toBeResolvedTo(undefined);
+    });
   });
 });
