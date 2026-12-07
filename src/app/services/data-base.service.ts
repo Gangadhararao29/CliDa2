@@ -57,26 +57,31 @@ export class DataBaseService {
 
   async bulkUpdateClientByKey(key, clientData, action) {
     switch (action) {
-      case 'approve':
+      case 'approve': {
         const approvedRecords = clientData.data.filter((r) => r.bulkApproved);
         this.loggingService.addOperationLog('bulk approve', null, {
           name: clientData.name,
           data: approvedRecords,
         });
+        clientData.data = clientData.data.map(({ bulkApproved, ...rest }) => rest);
         break;
+      }
 
-      case 'delete':
+      case 'delete': {
         const deletedRecords = clientData.data.filter((r) => r.bulkDeleted);
         this.loggingService.addOperationLog('bulk delete', null, {
           name: clientData.name,
           data: deletedRecords,
         });
 
-        clientData.data = clientData.data.filter((r) => !r.bulkDeleted);
+        clientData.data = clientData.data
+          .filter((r) => !r.bulkDeleted)
+          .map(({ bulkDeleted, ...rest }) => rest);
         if (clientData.data.length < 1) {
           return this.deleteClientByKey(key);
         }
         break;
+      }
     }
     clientData.lastModifiedOn = Date.now();
     return this.updateClientByKey(key, clientData);
@@ -108,38 +113,73 @@ export class DataBaseService {
     const index = payload.index;
     const key = payload.key;
     const renameAllRecords = payload.renameAllRecords;
-    delete payload.name;
-    delete payload.index;
-    delete payload.key;
-    delete payload.renameAllRecords;
+    const updatedRecord = { ...payload };
+    delete updatedRecord.name;
+    delete updatedRecord.index;
+    delete updatedRecord.key;
+    delete updatedRecord.renameAllRecords;
 
-    clientData.data[index] = payload;
+    const allClients = await this.getAllClientsDataWithKeys();
+    const existingEntry = allClients.find((c) => c.data?.name === name);
 
-    const existingClient = await this.getClientByName(name);
-    if (existingClient) {
-      existingClient.lastModifiedOn = Date.now();
+    if (existingEntry && existingEntry.key === key) {
+      this.loggingService.addOperationLog(
+        'edit',
+        clientData,
+        updatedRecord,
+        index,
+      );
+      clientData.name = name;
+      clientData.lastModifiedOn = Date.now();
+      clientData.data[index] = updatedRecord;
+      return this.updateClientByKey(key, clientData);
+    }
+
+    if (existingEntry) {
+      this.loggingService.addOperationLog(
+        'edit',
+        clientData,
+        updatedRecord,
+        index,
+      );
+      existingEntry.data.lastModifiedOn = Date.now();
       if (renameAllRecords) {
-        existingClient.data.push(...clientData.data);
-        await this.updateClientRecordByName(existingClient);
-        return this.deleteClientByKey(key);
+        const movedRecords = [...clientData.data];
+        movedRecords[index] = updatedRecord;
+        const existingIds = new Set(
+          existingEntry.data.data.map((r) => r.id),
+        );
+        existingEntry.data.data.push(
+          ...movedRecords.filter((r) => !existingIds.has(r.id)),
+        );
+        await this.updateClientByKey(existingEntry.key, existingEntry.data);
+        await this.deleteClientByKey(key);
+        return { data: { data: [] } };
       } else {
-        existingClient.data.push(payload);
-        await this.updateClientRecordByName(existingClient);
-        return this.deleteClientData(clientData, index, key);
+        existingEntry.data.data.push(updatedRecord);
+        await this.updateClientByKey(existingEntry.key, existingEntry.data);
+        return this.deleteClientData(clientData, index, key, true);
       }
+    }
+
+    if (renameAllRecords) {
+      this.loggingService.addOperationLog(
+        'edit',
+        clientData,
+        updatedRecord,
+        index,
+      );
+      clientData.name = name;
+      clientData.lastModifiedOn = Date.now();
+      clientData.data[index] = updatedRecord;
+      return this.updateClientByKey(key, clientData);
     } else {
-      if (renameAllRecords) {
-        clientData.name = name;
-        clientData.lastModifiedOn = Date.now();
-        return this.updateClientByKey(key, clientData);
-      } else {
-        const createPayload = {
-          name: name,
-          data: [payload],
-        };
-        await this.createDataRecords(createPayload);
-        return this.deleteClientData(clientData, index, key);
-      }
+      const createPayload = {
+        name,
+        data: [updatedRecord],
+      };
+      await this.createDataRecords(createPayload);
+      return this.deleteClientData(clientData, index, key, true);
     }
   }
 
@@ -160,48 +200,62 @@ export class DataBaseService {
   }
 
   async approveClientData(newData, oldData, index) {
-    newData.lastModifiedOn = Date.now();
-    return this.updateClientRecordByName(newData).then(() => {
+    const { id: docKey, ...cleanDoc } = newData;
+    cleanDoc.lastModifiedOn = Date.now();
+    const saveOp = docKey
+      ? this.updateClientByKey(docKey, cleanDoc)
+      : this.updateClientRecordByName(cleanDoc);
+
+    return saveOp.then(() => {
       this.loggingService.addOperationLog(
         'edit - approve',
-        { name: newData.name, ...oldData },
-        newData.data[index],
+        { name: cleanDoc.name, ...oldData },
+        cleanDoc.data[index],
       );
     });
   }
 
-  async deleteClientData(clientData, index, key) {
-    this.loggingService.addOperationLog('delete', clientData, [], index);
+  async deleteClientData(clientData, index, key, skipLog = false) {
+    if (!skipLog) {
+      this.loggingService.addOperationLog('delete', clientData, [], index);
+    }
     clientData.data.splice(index, 1);
     if (clientData.data.length < 1) {
-      return this.deleteClientByKey(key);
+      await this.deleteClientByKey(key);
+      return { data: { data: [] } };
     } else {
       clientData.lastModifiedOn = Date.now();
-      return this.updateClientRecordByName(clientData);
+      return key
+        ? this.updateClientByKey(key, clientData)
+        : this.updateClientRecordByName(clientData);
     }
   }
 
   async saveBulkClients(clientsData, replaceStatus) {
     if (replaceStatus) {
-      return this.db.collection('clientsData').set(clientsData);
+      const result = await this.db.collection('clientsData').set(clientsData);
+      this.loggingService.markAsModified();
+      return result;
     } else {
       const promises = clientsData.map(async (client) => {
         const res = await this.getClientByName(client.name);
 
         if (res) {
-          if (!client.lastModifiedOn || !res.lastModifiedOn) {
-            return this.updateClientRecordByName(res);
-          } else {
-            if (res.lastModifiedOn > client.lastModifiedOn) {
-              return this.updateClientRecordByName(res);
-            }
+          if (
+            client.lastModifiedOn &&
+            (!res.lastModifiedOn || client.lastModifiedOn > res.lastModifiedOn)
+          ) {
+            return this.updateClientRecordByName(client);
           }
+          return res;
         } else {
           return this.saveNewClient(client);
         }
       });
 
-      return Promise.all(promises);
+      const result = await Promise.all(promises);
+      this.loggingService.markAsModified();
+      return result;
     }
   }
 
@@ -225,6 +279,7 @@ export class DataBaseService {
         .filter((client) => client?.name && client.data?.length);
 
       await this.db.collection('clientsData').set(clients);
+      this.loggingService.markAsModified();
     } catch (error) {
       console.error('Error cleaning clients data:', error);
     }
@@ -235,12 +290,16 @@ export class DataBaseService {
   }
 
   async cleanApprovedData() {
-    return this.getAllClientsData().then((res) => {
-      res = res.filter((client) => {
-        client.data = client.data?.filter((record) => !record?.closedOn);
-        return client?.name && client.data?.length;
-      });
-      this.db.collection('clientsData').set(res);
-    });
+    const res = await this.getAllClientsData();
+    const cleaned = res
+      .map((client) => ({
+        ...client,
+        data: client.data?.filter((record) => !record?.closedOn),
+        lastModifiedOn: Date.now(),
+      }))
+      .filter((client) => client?.name && client.data?.length);
+
+    await this.db.collection('clientsData').set(cleaned);
+    this.loggingService.markAsModified();
   }
 }

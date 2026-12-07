@@ -46,7 +46,7 @@ export class BarChartInterestDistributionComponent implements OnChanges {
         font: { size: 16 },
       },
     },
-    aspectRatio: 1.2,
+    maintainAspectRatio: false,
   };
   public barChartType: ChartType = 'bar';
   public barChartData: ChartData<'bar'>;

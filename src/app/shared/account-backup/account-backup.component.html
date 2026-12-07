@@ -8,7 +8,7 @@
     </ion-avatar>
     <ion-label>
       <h2 class="fw-semibold">Hi {{ user?.displayName }}</h2>
-      <p class="small text-muted">{{ user?.email }}</p>
+      <p class="small text-body-secondary">{{ user?.email }}</p>
     </ion-label>
   </ion-item>
 
@@ -23,26 +23,26 @@
       @if (autoBackupEnabled) {
       <div class="d-flex align-items-center gap-1 mb-1">
         <ion-icon name="cloud-upload-outline" color="primary"></ion-icon>
-        <span class="text-muted">Last backup:</span>
+        <span class="text-body-secondary">Last backup:</span>
         <span class="fw-semibold">{{ lastBackupDate ? (lastBackupDate | date:'dd MMM yy, h:mm a') : 'Never'
           }}</span>
       </div>
       <div class="d-flex align-items-center gap-1">
         <ion-icon name="time-outline" color="secondary"></ion-icon>
-        <span class="text-muted">Next backup:</span>
+        <span class="text-body-secondary">Next backup:</span>
         <span class="fw-semibold ">{{ nextBackupDate ? (nextBackupDate | date:'dd MMM yy, h:mm a') : '—'
           }}</span>
       </div>
       } @else {
       <div class="d-flex align-items-center gap-1 mb-1">
         <ion-icon name="time-outline" color="warning"></ion-icon>
-        <span class="text-muted">Modified:</span>
+        <span class="text-body-secondary">Modified:</span>
         <span class="fw-semibold ">{{ lastDataModified ? (lastDataModified | date:'dd MMM yy, h:mm a') : 'Never'
           }}</span>
       </div>
       <div class="d-flex align-items-center gap-1">
         <ion-icon name="cloud-done-outline" color="success"></ion-icon>
-        <span class="text-muted">Synced:</span>
+        <span class="text-body-secondary">Synced:</span>
         <span class="fw-semibold ">{{ lastCloudSync ? (lastCloudSync | date:'dd MMM yy, h:mm a') : 'Never'
           }}</span>
       </div>
@@ -141,7 +141,7 @@
             <ion-label>Local Backup</ion-label>
             @if(!hideHelp) {
             <ion-icon name="information-outline" size="small" class="ms-auto text-dark bg-warning rounded-circle"
-              style="cursor: pointer;"
+              style="cursor: pointer;" role="button" aria-label="Local backup information"
               (click)="popoverEvent = $event; isHelpPopoverOpen = true; $event.stopPropagation()">
             </ion-icon>
             }
@@ -160,7 +160,7 @@
 
           @if(!hideHelp) {
           <ion-icon name="information-outline" size="small" class="ms-auto text-dark bg-warning rounded-circle"
-            style="cursor: pointer;"
+            style="cursor: pointer;" role="button" aria-label="Local backup information"
             (click)="popoverEvent = $event; isHelpPopoverOpen = true; $event.stopPropagation()">
           </ion-icon>
           }
@@ -198,7 +198,7 @@
   <ion-popover [isOpen]="isHelpPopoverOpen" [event]="popoverEvent" (didDismiss)="isHelpPopoverOpen = false"
     side="bottom" alignment="end">
     <ng-template>
-      <ion-content class="ion-padding">
+      <ion-content class="ion-padding" [attr.data-bs-theme]="theme">
         <div>
           <strong>Export:</strong> Downloads your data securely to your device's default
           downloads folder as a <b>.json</b> or <b>.xlsx</b> file.
@@ -226,7 +226,7 @@
 
 
     @if (cloudSyncType === 'hard') {
-    <div class="small text-muted mt-1 px-2">* Merge combines cloud and local records. <br>Overwrite replaces cloud data
+    <div class="small text-body-secondary mt-1 px-2">* Merge combines cloud and local records. <br>Overwrite replaces cloud data
       completely.
     </div>
     }

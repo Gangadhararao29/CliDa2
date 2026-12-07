@@ -25,7 +25,8 @@ export class PieChartComponent implements OnChanges {
         font: { size: 16 }
       }
     },
-    aspectRatio: 1.235,
+    responsive: true,
+    maintainAspectRatio: false,
   };
   public pieChartData: ChartData<'pie', number[], string | string[]>;
   public pieChartType: ChartType = 'pie';

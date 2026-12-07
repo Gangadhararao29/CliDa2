@@ -2,7 +2,15 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
-import { from, mergeMap, BehaviorSubject } from 'rxjs';
+import {
+  from,
+  mergeMap,
+  BehaviorSubject,
+  Observable,
+  combineLatest,
+  lastValueFrom,
+  map,
+} from 'rxjs';
 import { DataBaseService } from './data-base.service';
 import { LocalStorageUtils, localStorConsts } from '../shared/local-storage';
 
@@ -33,11 +41,24 @@ export class NotificationService {
 
   private notificationsSubject = new BehaviorSubject<PaymentNotification[]>([]);
   notifications$ = this.notificationsSubject.asObservable();
+  private settingsSubject!: BehaviorSubject<NotificationSettings>;
+  unreadCount$!: Observable<number>;
 
   constructor(
     private router: Router,
     private dataBaseService: DataBaseService,
   ) {
+    this.settingsSubject = new BehaviorSubject<NotificationSettings>(
+      this.getSettings(),
+    );
+    this.unreadCount$ = combineLatest([
+      this.notificationsSubject,
+      this.settingsSubject,
+    ]).pipe(
+      map(([notifications, settings]) =>
+        settings.enabled ? notifications.filter((n) => !n.read).length : 0,
+      ),
+    );
     this.notificationsSubject.next(this.getAllNotifications());
   }
 
@@ -50,7 +71,9 @@ export class NotificationService {
 
   getSettings(): NotificationSettings {
     try {
-      const stored = LocalStorageUtils.getStringItem(localStorConsts.notificationSettings);
+      const stored = LocalStorageUtils.getStringItem(
+        localStorConsts.notificationSettings,
+      );
       return stored
         ? { ...this.defaults, ...JSON.parse(stored) }
         : this.defaults;
@@ -61,6 +84,7 @@ export class NotificationService {
 
   saveSettings(settings: NotificationSettings) {
     LocalStorageUtils.setItem(localStorConsts.notificationSettings, settings);
+    this.settingsSubject?.next({ ...this.defaults, ...settings });
   }
 
   async requestPermission(requested?: boolean): Promise<boolean> {
@@ -221,7 +245,7 @@ export class NotificationService {
         await LocalNotifications.schedule({
           notifications: [
             {
-              id: Number(recordId),
+              id: this.toNotificationIntId(recordId),
               title: 'Payment Reminder',
               body,
               schedule: { at: new Date() },
@@ -249,18 +273,30 @@ export class NotificationService {
     }
   }
 
+  private toNotificationIntId(recordId: string | number): number {
+    const num = Number(recordId);
+    if (Number.isFinite(num) && num > 0) {
+      return (Math.floor(num) % 2147483646) + 1;
+    }
+    let hash = 0;
+    const str = String(recordId ?? '');
+    for (let i = 0; i < str.length; i++) {
+      hash = (hash * 31 + str.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash) || 1;
+  }
+
   private shouldSuppressNotification(
-    transactionId: string,
+    transactionId: string | number,
     checkDate: Date,
   ): boolean {
     const notifications = this.getAllNotifications();
     const settings = this.getSettings();
     const intervalMonths = settings.reminderIntervalMonths || 2;
+    const targetId = String(transactionId);
 
     // Find the latest notification for this transaction
-    const latest = notifications.find(
-      (n) => n.id.split('_')[1] === transactionId,
-    );
+    const latest = notifications.find((n) => n.id.split('_')[1] === targetId);
 
     if (!latest) return false; // Never notified, so run it.
 
@@ -270,10 +306,13 @@ export class NotificationService {
     const latestMidnight = new Date(latest.createdAt);
     latestMidnight.setHours(0, 0, 0, 0);
 
-    const diffMonths = this.getDifferenceInMonths(latestMidnight, checkMidnight);
+    const diffMonths = this.getDifferenceInMonths(
+      latestMidnight,
+      checkMidnight,
+    );
 
     // Suppress if the difference is strictly less than the interval (with 0.1 month tolerance)
-    return diffMonths < (intervalMonths - 0.1);
+    return diffMonths < intervalMonths - 0.1;
   }
 
   private saveNotification(notification: PaymentNotification) {
@@ -326,7 +365,9 @@ export class NotificationService {
   }
 
   getNextCheckDate(): Date {
-    const stored = LocalStorageUtils.getStringItem(localStorConsts.notificationLastCheck);
+    const stored = LocalStorageUtils.getStringItem(
+      localStorConsts.notificationLastCheck,
+    );
 
     if (!stored) {
       return new Date();
@@ -338,8 +379,11 @@ export class NotificationService {
     return lastDate;
   }
 
-  markCheckComplete(date?: Date) {
-    LocalStorageUtils.setStringItem(localStorConsts.notificationLastCheck, date.toString());
+  markCheckComplete(date: Date = new Date()) {
+    LocalStorageUtils.setStringItem(
+      localStorConsts.notificationLastCheck,
+      date.toString(),
+    );
   }
 
   initializeNotificationCheck(): void {
@@ -361,28 +405,24 @@ export class NotificationService {
       );
   }
 
-  private processNotificationsBatch(
+  private async processNotificationsBatch(
     nextCheckDate: Date,
     today: Date,
     data: any[],
   ) {
-    if (today < nextCheckDate) {
-      return;
-    }
-
-    this.handleCheckForNotifications(nextCheckDate, data).subscribe({
-      error: (err) => {
+    const current = new Date(nextCheckDate);
+    while (current <= today) {
+      try {
+        await lastValueFrom(
+          this.handleCheckForNotifications(new Date(current), data),
+          { defaultValue: undefined },
+        );
+      } catch (err) {
         console.error('Error in notification batch', err);
-        this.markCheckComplete(nextCheckDate);
-        nextCheckDate.setDate(nextCheckDate.getDate() + 1);
-        this.processNotificationsBatch(nextCheckDate, today, data);
-      },
-      complete: () => {
-        this.markCheckComplete(nextCheckDate);
-        nextCheckDate.setDate(nextCheckDate.getDate() + 1);
-        this.processNotificationsBatch(nextCheckDate, today, data);
-      },
-    });
+      }
+      this.markCheckComplete(new Date(current));
+      current.setDate(current.getDate() + 1);
+    }
   }
 
   private handleCheckForNotifications(checkDate: Date, data: any[]) {

@@ -27,123 +27,158 @@
   <!-- Swipable Tips & Updates Carousel -->
   @if (hideSkeletonText && dashPref?.tips) {
   <app-tips-carousel [user]="user"></app-tips-carousel>
-  } @if(hideSkeletonText && totalClients && totalClients.length === 0) {
-  <app-intro [theme]="theme" (reloadClientList)="ionViewDidEnter()"></app-intro>
+  }
+
+  <!-- App Intro -->
+  @if (hideSkeletonText && totalClients && totalClients.length === 0) {
+  <app-intro
+    [theme]="theme"
+    (reloadClientList)="loadDashboardData()"
+  ></app-intro>
   } @else {
 
-  <div class="my-2" [hidden]="!dashPref?.stats">
-    <div class="px-3 pb-1 d-flex align-items-center gap-2">
-      <ion-icon
-        name="analytics-sharp"
-        color="primary"
-        class="heading"
-      ></ion-icon>
-      <span class="heading">Statistics</span>
-    </div>
-    <div class="d-flex flex-wrap justify-content-evenly">
-      <div class="stat-item">
-        <span class="d-flex">
-          <ion-icon name="cash" color="success" class="stat-icon"></ion-icon>
-          <h5 class="px-1">Earnings</h5>
-        </span>
-        <h4>₹ {{(isd.format(getEarnings()))}}</h4>
-      </div>
-
-      <div class="stat-item">
-        <span class="d-flex">
-          <ion-icon name="people" color="tertiary" class="stat-icon"></ion-icon>
-          <h5 class="px-1">Clients</h5>
-        </span>
-        <h4 class="px-1">{{totalClients?.length}}</h4>
-      </div>
-
-      <div class="stat-item">
-        <span class="d-flex">
-          <ion-icon name="wallet" color="warning" class="stat-icon"></ion-icon>
-          <h5 class="px-1">Principals</h5>
-        </span>
-        <h4>₹ {{isd.format(getTotalPrincipalAmount())}}</h4>
-      </div>
-
-      <div class="stat-item">
-        <span class="d-flex">
-          <ion-icon
-            name="trending-up"
-            color="danger"
-            class="stat-icon"
-          ></ion-icon>
-          <h5 class="px-1">Totals</h5>
-        </span>
-        <h4>₹ {{(isd.format(getFinalAmount()))}}</h4>
-      </div>
-    </div>
-  </div>
-
-  <div [hidden]="!dashPref?.graphs">
-    <div class="d-flex justify-content-center gap-2 my-2">
-      <ion-button
-        [fill]="visibleChartIndex === 0 ? 'solid' : 'outline'"
-        color="dark"
-        size="small"
-        (click)="segmentChanged(0)"
-      >
-        <ion-icon slot="icon-only" name="trending-up-sharp"></ion-icon>
-      </ion-button>
-      <ion-button
-        [fill]="visibleChartIndex === 1 ? 'solid' : 'outline'"
-        color="dark"
-        size="small"
-        (click)="segmentChanged(1)"
-      >
-        <ion-icon slot="icon-only" name="pie-chart-sharp"></ion-icon>
-      </ion-button>
-      <ion-button
-        [fill]="visibleChartIndex === 2 ? 'solid' : 'outline'"
-        color="dark"
-        size="small"
-        (click)="segmentChanged(2)"
-      >
-        <ion-icon slot="icon-only" name="bar-chart-sharp"></ion-icon>
-      </ion-button>
-      <ion-button
-        [fill]="visibleChartIndex === 3 ? 'solid' : 'outline'"
-        color="dark"
-        size="small"
-        (click)="segmentChanged(3)"
-      >
-        <ion-icon slot="icon-only" name="people-sharp"></ion-icon>
-      </ion-button>
-    </div>
-
-    <div
-      #scrollableContainer
-      class="d-flex overflow-auto justify-content-lg-around align-items-center mt-2"
-      (scroll)="onScroll()"
-    >
-      <div #chart1>
-        <app-line-chart [responseData]="totalClients"></app-line-chart>
-      </div>
-      <div #chart2>
-        <app-pie-chart [responseData]="totalArray"></app-pie-chart>
-      </div>
-      <div #chart3>
-        <app-bar-chart-interest-distribution
-          [rawData]="totalClients"
-        ></app-bar-chart-interest-distribution>
-      </div>
-      <div #chart4>
-        <app-bar-chart-top-clients
-          [responseData]="totalArray"
-        ></app-bar-chart-top-clients>
-      </div>
-    </div>
-  </div>
-
   <div class="container-md">
+    <!-- Stats -->
+    @if (dashPref?.stats) {
+    <div class="my-2 stats-section">
+      <div class="pb-1 d-flex align-items-center gap-2">
+        <ion-icon
+          name="analytics-sharp"
+          color="primary"
+          class="heading"
+        ></ion-icon>
+        <span class="heading">Statistics</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-item stat-item--principals">
+          <span class="d-flex align-items-center">
+            <ion-icon
+              name="wallet"
+              color="warning"
+              class="stat-icon"
+            ></ion-icon>
+            <h5 class="px-1">Principals</h5>
+          </span>
+          <h4>₹ {{isd.format(getTotalPrincipalAmount())}}</h4>
+        </div>
+
+        <div class="stat-item stat-item--earnings">
+          <span class="d-flex align-items-center">
+            <ion-icon name="cash" color="success" class="stat-icon"></ion-icon>
+            <h5 class="px-1">Earnings</h5>
+          </span>
+          <h4>₹ {{(isd.format(getEarnings()))}}</h4>
+        </div>
+
+        <div class="stat-item stat-item--clients">
+          <span class="d-flex align-items-center">
+            <ion-icon
+              name="people"
+              color="tertiary"
+              class="stat-icon"
+            ></ion-icon>
+            <h5 class="px-1">Clients</h5>
+          </span>
+          <h4 class="px-1">{{totalClients?.length}}</h4>
+        </div>
+
+        <div class="stat-item stat-item--totals">
+          <span class="d-flex align-items-center">
+            <ion-icon
+              name="trending-up"
+              color="danger"
+              class="stat-icon"
+            ></ion-icon>
+            <h5 class="px-1">Totals</h5>
+          </span>
+          <h4>₹ {{(isd.format(getFinalAmount()))}}</h4>
+        </div>
+      </div>
+    </div>
+    }
+
+    <!-- Graphs -->
+    @if (dashPref?.graphs) {
+    <div class="charts-section">
+      <div
+        class="d-flex d-md-none justify-content-center gap-2 my-2"
+        role="group"
+        aria-label="Select analytics chart"
+      >
+        @for (tab of chartTabs; track tab.label; let i = $index) {
+        <button
+          type="button"
+          class="btn d-inline-flex align-items-center justify-content-center"
+          [ngClass]="visibleChartIndex === i ? 'chart-tab-active' : (theme === 'dark' ? 'btn-outline-light' : 'btn-outline-dark')"
+          [attr.aria-pressed]="visibleChartIndex === i"
+          [attr.aria-label]="tab.ariaLabel"
+          (click)="segmentChanged(i)"
+        >
+          <ion-icon [name]="tab.icon" aria-hidden="true"></ion-icon>
+        </button>
+        }
+      </div>
+
+      <div
+        class="d-none d-md-flex justify-content-center gap-2 my-2"
+        role="group"
+        aria-label="Select analytics chart group"
+      >
+        @for (group of chartGroups; track group.startIndex; let g = $index) {
+        <button
+          type="button"
+          class="btn d-inline-flex align-items-center justify-content-center"
+          [ngClass]="visibleChartGroup === g ? 'chart-tab-active' : (theme === 'dark' ? 'btn-outline-light' : 'btn-outline-dark')"
+          [attr.aria-pressed]="visibleChartGroup === g"
+          [attr.aria-label]="group.ariaLabel"
+          (click)="segmentChanged(group.startIndex)"
+        >
+          <ion-icon
+            [name]="group.icons[0]"
+            class="me-1"
+            aria-hidden="true"
+          ></ion-icon>
+          <ion-icon [name]="group.icons[1]" aria-hidden="true"></ion-icon>
+        </button>
+        }
+      </div>
+
+      <div #scrollableContainer class="charts-track mt-2" (scroll)="onScroll()">
+        <div #chart1 class="chart-slide">
+          <app-line-chart [responseData]="totalClients"></app-line-chart>
+        </div>
+        <div #chart2 class="chart-slide">
+          <app-pie-chart [responseData]="totalArray"></app-pie-chart>
+        </div>
+        <div #chart3 class="chart-slide">
+          <app-bar-chart-interest-distribution
+            [rawData]="totalClients"
+          ></app-bar-chart-interest-distribution>
+        </div>
+        <div #chart4 class="chart-slide">
+          <app-bar-chart-top-clients
+            [responseData]="totalArray"
+          ></app-bar-chart-top-clients>
+        </div>
+      </div>
+    </div>
+    }
+
     <!-- Top Projected Earners -->
-    <ion-card color="light" [hidden]="!dashPref?.topEar">
+    @if (dashPref?.topEar) {
+    <ion-card color="light">
       <ion-item color="light" lines="full">
-        <ion-label><span class="heading">Top Earnings</span></ion-label>
+        <ion-label class="text-wrap">
+          <div class="d-flex align-items-center gap-2">
+            <ion-icon
+              name="trophy-outline"
+              color="primary"
+              class="heading flex-shrink-0"
+              aria-hidden="true"
+            ></ion-icon>
+            <span class="heading">Top Earners</span>
+          </div>
+        </ion-label>
         <ion-button
           slot="end"
           color="light"
@@ -177,11 +212,23 @@
         [autoHide]="true"
       ></pagination-controls>
     </ion-card>
+    }
 
     <!-- Upcoming transactions -->
-    <ion-card color="light" [hidden]="!dashPref?.upTrans">
+    @if (dashPref?.upTrans) {
+    <ion-card color="light">
       <ion-item color="light" lines="full">
-        <ion-label><span class="heading">Upcoming trans</span></ion-label>
+        <ion-label class="text-wrap">
+          <div class="d-flex align-items-center gap-2">
+            <ion-icon
+              name="calendar-outline"
+              color="primary"
+              class="heading flex-shrink-0"
+              aria-hidden="true"
+            ></ion-icon>
+            <span class="heading">Upcoming</span>
+          </div>
+        </ion-label>
         <ion-button
           slot="end"
           color="light"
@@ -193,19 +240,19 @@
         <ion-button
           slot="end"
           color="light"
-          (click)="selectYear.open()"
+          (click)="openYearFilter()"
           class="mx-1"
         >
           <ion-icon
             name="filter"
             slot="icon-only"
-            [color]="+selectYear.value ? 'primary' : ''"
+            [color]="+selectedYearFilter ? 'primary' : ''"
           ></ion-icon>
         </ion-button>
       </ion-item>
       <div class="fixed-list-container">
         <ng-container
-          *ngFor="let client of array2 | filterByYear : selectYear.value | paginate: { itemsPerPage: 4, currentPage: upTransPage, id:'upTrans'}; trackBy:trackData"
+          *ngFor="let client of array2 | filterByYear : selectedYearFilter | paginate: { itemsPerPage: 4, currentPage: upTransPage, id:'upTrans'}; trackBy:trackData"
         >
           <ion-item [routerLink]="'client-details/' + client.key" color="light">
             <ion-label>
@@ -228,15 +275,25 @@
         [autoHide]="true"
       ></pagination-controls>
     </ion-card>
+    }
 
     <!-- Recent transactions -->
-    <ion-card color="light" *ngIf="dashPref?.recTrans">
+    @if (dashPref?.recTrans) {
+    <ion-card color="light">
       <ion-item color="light" lines="full">
-        <ion-label><span class="heading">Recent trans</span></ion-label>
-        <!-- <ion-label class="fw-bold">Recent Transactions</ion-label> -->
+        <ion-label class="text-wrap">
+          <div class="d-flex align-items-center gap-2">
+            <ion-icon
+              name="receipt-outline"
+              color="primary"
+              class="heading flex-shrink-0"
+              aria-hidden="true"
+            ></ion-icon>
+            <span class="heading">Recent Activity</span>
+          </div>
+        </ion-label>
         <ion-button slot="end" color="dark" fill="clear" routerLink="logs">
           <ion-icon name="arrow-forward"></ion-icon>
-          <!-- <ion-icon name="chevron-forward-outline"></ion-icon> -->
         </ion-button>
       </ion-item>
 
@@ -244,6 +301,7 @@
         <ng-container
           *ngFor="let log of logData | paginate: { itemsPerPage: 3, currentPage: recTransPage, id:'recTrans'};"
         >
+          @let badge = getOperationBadge(log?.operation);
           <ion-item detail="false" color="light">
             <ion-label>
               <ion-text class="text-truncate">{{log?.name}}</ion-text><br />
@@ -254,41 +312,9 @@
 
             <div class="metadata-end-wrapper text-end" slot="end">
               <ion-text>
-                <span
-                  *ngIf="log.operation === 'new'"
-                  class="badge bg-success-subtle text-success small"
-                  >+ New</span
-                >
-                <span
-                  *ngIf="log.operation === 'bulk new'"
-                  class="badge bg-success-subtle text-success small"
-                  >+ Bulk New</span
-                >
-                <span
-                  *ngIf="log.operation === 'delete'"
-                  class="badge bg-danger-subtle text-danger small"
-                  >− Del</span
-                >
-                <span
-                  *ngIf="log.operation === 'bulk delete'"
-                  class="badge bg-danger-subtle text-danger small"
-                  >− Bulk Del</span
-                >
-                <span
-                  *ngIf="log.operation === 'edit'"
-                  class="badge bg-warning text-dark small"
-                  >✎ Edit</span
-                >
-                <span
-                  *ngIf="log.operation === 'edit - approve'"
-                  class="badge bg-primary-subtle text-primary small"
-                  >✓ Appr</span
-                >
-                <span
-                  *ngIf="log.operation === 'bulk approve'"
-                  class="badge bg-primary-subtle text-primary small"
-                  >✓ Bulk Appr</span
-                >
+                <span class="badge rounded-pill" [ngClass]="badge.badgeClass">
+                  {{ badge.label }}
+                </span>
                 <br />
 
                 <span class="fw-bolder text-nowrap mt-1">
@@ -307,6 +333,7 @@
         [autoHide]="true"
       ></pagination-controls>
     </ion-card>
+    }
 
     <!-- <ion-card color="light" *ngIf="dashPref?.recTrans">
       <ion-item color="light" lines="full">
@@ -349,7 +376,8 @@
     <ion-item color="light" hidden>
       <ion-select
         #selectYear
-        aria-label="fruit"
+        [(ngModel)]="selectedYearFilter"
+        aria-label="Filter upcoming transactions by year"
         placeholder="Select year to filter"
       >
         <ion-select-option value="1">1 year</ion-select-option>
@@ -360,10 +388,20 @@
     </ion-item>
 
     <!-- Sorted list -->
-    <ion-card color="light" [hidden]="!dashPref?.cliSum">
+    @if (dashPref?.cliSum) {
+    <ion-card color="light">
       <ion-item color="light" lines="full">
-        <!-- <ion-icon name="swap-horizontal" slot="start"></ion-icon> -->
-        <ion-label><span class="heading">Summary (principal)</span></ion-label>
+        <ion-label class="text-wrap">
+          <div class="d-flex align-items-center gap-2">
+            <ion-icon
+              name="wallet-outline"
+              color="primary"
+              class="heading flex-shrink-0"
+              aria-hidden="true"
+            ></ion-icon>
+            <span class="heading">Outstanding</span>
+          </div>
+        </ion-label>
         <ion-button
           slot="end"
           color="light"
@@ -396,60 +434,46 @@
         [autoHide]="true"
       ></pagination-controls>
     </ion-card>
+    }
 
     <!-- Lease clients dashboard -->
+    @if (dashPref?.leaseBoard) {
     <app-leaseboard
       [theme]="theme"
       [leaseClients]="leaseClients"
-      [hidden]="!dashPref?.leaseBoard"
     ></app-leaseboard>
+    }
 
     <!-- toggle user section -->
     <ion-card color="light" #toggleDashSection>
       <ion-item color="light" lines="full">
-        <ion-label><span class="heading">Customize Dashboard</span></ion-label>
+        <ion-label class="text-wrap">
+          <div class="d-flex align-items-center gap-2">
+            <ion-icon
+              name="options-outline"
+              color="primary"
+              class="heading flex-shrink-0"
+              aria-hidden="true"
+            ></ion-icon>
+            <span class="heading">Customize</span>
+          </div>
+        </ion-label>
       </ion-item>
-      <div class="px-2 pb-2">
+      <div
+        class="px-2 pb-2 customize-chips"
+        role="group"
+        aria-label="Customize dashboard sections"
+      >
+        @for (section of customizeSections; track section.key) {
         <ion-chip
-          [color]="dashPref?.tips ?'tertiary':''"
-          (click)="toggleDashPref('tips')"
-          >Tips</ion-chip
+          class="customize-chip"
+          [class.customize-chip--selected]="dashPref?.[section.key]"
+          [color]="dashPref?.[section.key] ? 'tertiary' : ''"
+          [attr.aria-pressed]="!!dashPref?.[section.key]"
+          (click)="toggleDashPref(section.key)"
+          >{{ section.label }}</ion-chip
         >
-        <ion-chip
-          [color]="dashPref?.stats ?'tertiary':''"
-          (click)="toggleDashPref('stats')"
-          >Stats</ion-chip
-        >
-        <ion-chip
-          [color]="dashPref?.graphs ?'tertiary':''"
-          (click)="toggleDashPref('graphs')"
-          >Graphs</ion-chip
-        >
-        <ion-chip
-          [color]="dashPref?.topEar ?'tertiary':''"
-          (click)="toggleDashPref('topEar')"
-          >Earners</ion-chip
-        >
-        <ion-chip
-          [color]="dashPref?.upTrans ?'tertiary':''"
-          (click)="toggleDashPref('upTrans')"
-          >Upcoming</ion-chip
-        >
-        <ion-chip
-          [color]="dashPref?.recTrans ?'tertiary':''"
-          (click)="toggleDashPref('recTrans')"
-          >Recent</ion-chip
-        >
-        <ion-chip
-          [color]="dashPref?.cliSum ?'tertiary':''"
-          (click)="toggleDashPref('cliSum')"
-          >Summary</ion-chip
-        >
-        <ion-chip
-          [color]="dashPref?.leaseBoard ?'tertiary':''"
-          (click)="toggleDashPref('leaseBoard')"
-          >Leases</ion-chip
-        >
+        }
       </div>
     </ion-card>
   </div>
