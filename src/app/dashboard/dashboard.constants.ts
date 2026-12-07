@@ -1,13 +1,4 @@
-export interface DashPref {
-  stats: boolean;
-  graphs: boolean;
-  recTrans: boolean;
-  upTrans: boolean;
-  cliSum: boolean;
-  topEar: boolean;
-  tips: boolean;
-  leaseBoard: boolean;
-}
+import { DashPref } from '../models/dashboard.model';
 
 export const DEFAULT_DASH_PREF: Readonly<DashPref> = {
   stats: true,

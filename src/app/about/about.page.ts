@@ -7,7 +7,8 @@ import { CommonService } from '../services/common.service';
 import { DataBaseService } from '../services/data-base.service';
 import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { LeaseService } from '../services/lease.service';
-import { getDeviceInfo, DeviceInfo } from '../shared/device-info.util';
+import { getDeviceInfo } from '../shared/device-info.util';
+import { DeviceInfo } from '../models/device-info.model';
 
 @Component({
   selector: 'app-about',
@@ -235,6 +236,6 @@ export class AboutPage {
 
   ionViewWillLeave() {
     this.isModalOpen = false;
-    this.modal1.dismiss();
+    this.modal1?.dismiss();
   }
 }

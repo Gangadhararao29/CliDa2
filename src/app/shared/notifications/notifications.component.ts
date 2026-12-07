@@ -4,10 +4,10 @@ import { IonItemSliding } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { CommonService } from '../../services/common.service';
 import {
-  NotificationService,
   NotificationSettings,
   PaymentNotification,
-} from '../../services/notification.service';
+} from '../../models/notification.model';
+import { NotificationService } from '../../services/notification.service';
 
 @Component({
   selector: 'app-notifications',

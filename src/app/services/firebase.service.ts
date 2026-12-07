@@ -23,11 +23,7 @@ import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { CommonService } from './common.service';
 import { LeaseService } from './lease.service';
 import { AnalyticsTrackingService } from '../analytics-tracking.service';
-
-export interface AutoBackupSettings {
-  enabled: boolean;
-  interval: number;
-}
+import { AutoBackupSettings } from '../models/firebase.model';
 
 @Injectable({
   providedIn: 'root',
@@ -257,8 +253,7 @@ export class FirebaseService {
       const payload = await this.getModifiedData(true, this.currentUser.uid);
       if (
         payload.updatedClients.length === 0 &&
-        payload.updatedLeases.length === 0 &&
-        !payload.hasProfileChanges
+        payload.updatedLeases.length === 0
       ) {
         console.log('[FirebaseService] No updates found');
         const nowStr = new Date().toISOString();
@@ -305,17 +300,13 @@ export class FirebaseService {
         const onlineLease = onlineLeases.find((l) => l.id == lease.id);
         if (!onlineLease) return true;
 
-        return JSON.stringify(lease) !== JSON.stringify(onlineLease);
+        let hasSamePaidYear =
+          lease.endDate === onlineLease.endDate &&
+          lease.lastPaidYear == onlineLease.lastPaidYear;
+
+        return !hasSamePaidYear;
       }),
     );
-
-    payload.hasProfileChanges =
-      JSON.stringify(payload.logs || []) !==
-        JSON.stringify(cloudData.logs || []) ||
-      JSON.stringify(payload.calcLogs || []) !==
-        JSON.stringify(cloudData.calcLogs || []) ||
-      JSON.stringify(payload.userPreferences || {}) !==
-        JSON.stringify(cloudData.userPreferences || {});
 
     if (!isSoftBackup) {
       payload.removedClients.push(

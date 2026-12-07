@@ -1,22 +1,7 @@
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonService } from '../../services/common.service';
-import { LeaseClient } from '../../calculator2/models/leaseClient.model'; // Adjust path if needed
-
-export interface PendingClient {
-  name: string;
-  acres: number;
-  expectedAmount: number;
-}
-
-export interface YearSummary {
-  year: number;
-  totalAcres: number;
-  receivedAmount: number;
-  expectedAmount: number;
-  // pendingAmount: number;
-  pendingClients: PendingClient[];
-  totalClients: number;
-}
+import { LeaseClient } from '../../models/lease-client.model';
+import { PendingClient, YearSummary } from '../../models/leaseboard.model';
 
 @Component({
   selector: 'app-leaseboard',

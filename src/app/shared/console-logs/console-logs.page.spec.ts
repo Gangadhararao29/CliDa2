@@ -2,7 +2,8 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { IonicModule } from '@ionic/angular';
 import { CommonService } from '../../services/common.service';
-import { ConsoleLogService, LogEntry } from '../../services/console-log.service';
+import { ConsoleLogService } from '../../services/console-log.service';
+import { LogEntry } from '../../models/console-log.model';
 import { ConsoleLogsPage } from './console-logs.page';
 
 describe('ConsoleLogsPage', () => {

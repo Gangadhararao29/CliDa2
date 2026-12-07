@@ -1,18 +1,5 @@
 import { Component, Input } from '@angular/core';
-
-interface FAQPoint {
-  label?: string;
-  text: string;
-}
-
-interface FAQItem {
-  id: string;
-  question: string;
-  answer: string;
-  points?: FAQPoint[];
-  footer?: string;
-  category: string;
-}
+import { FAQItem } from '../../models/faq.model';
 
 @Component({
   selector: 'app-faq',

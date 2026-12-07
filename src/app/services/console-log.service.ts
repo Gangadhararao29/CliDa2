@@ -1,12 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
-
-export interface LogEntry {
-  timestamp: Date | string;
-  level: 'error' | 'warn' | 'log';
-  message: string;
-  stack?: string;
-}
+import { LogEntry } from '../models/console-log.model';
 
 @Injectable({ providedIn: 'root' })
 export class ConsoleLogService {
@@ -28,7 +22,7 @@ export class ConsoleLogService {
   }
 
   initialize() {
-    console.log('[ConsoleLogService]', 'initializing console log service...');
+    console.log('[ConsoleLogService]', 'Initializing...');
   }
 
   add(entry: LogEntry) {
