@@ -1,34 +1,128 @@
-<ion-accordion-group class="my-3 p-0">
-  <ion-accordion value="faq" class="bg-transparent shadow-none" [attr.data-bs-theme]="theme">
-    <ion-item button slot="header" class="rounded" color="light" lines="none">
-      <ion-icon name="help-outline" slot="start" color="dark"></ion-icon>
-      <ion-label class="fw-semibold">Frequently Asked Questions</ion-label>
-    </ion-item>
+<ion-card
+  color="light"
+  class="m-0 my-3 rounded-3 shadow-sm overflow-hidden"
+  [attr.data-bs-theme]="theme"
+>
+  <ion-accordion-group class="m-0">
+    <ion-accordion value="faq" class="bg-transparent shadow-none">
+      <ion-item button slot="header" color="light" lines="none">
+        <ion-icon
+          name="help-circle-outline"
+          slot="start"
+          color="primary"
+          aria-hidden="true"
+        ></ion-icon>
+        <ion-label>
+          <h2 class="h6 fw-bold mb-0">Frequently Asked Questions</h2>
+        </ion-label>
+       
+      </ion-item>
 
-    <div slot="content" class="p-2 bg-medium-tint">
-      <!-- Group FAQs by category -->
-      <ng-container *ngFor="let category of getCategories()">
-        <div class="m-1">
-          <h6 class="text-muted small text-uppercase fw-bold my-3">{{ category }}</h6>
+      <div slot="content" class="px-2 pb-3 pt-2 faq-panel">
+        <!-- Search -->
+        <ion-searchbar
+          color="light"
+          placeholder="Search questions..."
+          [(ngModel)]="searchQuery"
+          show-clear-button="focus"
+          class="p-0 mb-2 faq-search"
+        ></ion-searchbar>
 
-          <ion-accordion-group>
-            <ng-container *ngFor="let item of faqItems; let i = index">
-              <div *ngIf="item.category === category" class="mt-3">
-                <ion-accordion [value]="item.id" class="p-0 rounded">
+        <!-- Category filter chips -->
+        <!-- <div
+          class="d-flex gap-1 overflow-x-auto pb-2 mb-1 faq-chips"
+          role="group"
+          aria-label="Filter FAQ by category"
+        >
+          <ion-chip
+            class="flex-shrink-0 m-0"
+            [color]="selectedCategory === 'All' ? 'primary' : 'medium'"
+            [outline]="selectedCategory !== 'All'"
+            [attr.aria-pressed]="selectedCategory === 'All'"
+            (click)="selectCategory('All')"
+          >
+            All
+          </ion-chip>
+          @for (cat of getCategories(); track cat) {
+          <ion-chip
+            class="flex-shrink-0 m-0"
+            [color]="selectedCategory === cat ? 'primary' : 'medium'"
+            [outline]="selectedCategory !== cat"
+            [attr.aria-pressed]="selectedCategory === cat"
+            (click)="selectCategory(cat)"
+          >
+            {{ cat }}
+          </ion-chip>
+          }
+        </div> -->
 
-                  <ion-item button slot="header" class="rounded shadow-sm" color="light">
-                    <ion-label class="fw-bolder">{{ item.question }}</ion-label>
-                  </ion-item>
+        <!-- Filtered FAQ groups -->
+        @let visibleCategories = getVisibleCategories();
+        @if (visibleCategories.length) {
+          @for (category of visibleCategories; track category) {
+          <div class="mb-2">
+            <div
+              class="small text-uppercase fw-bold text-body-secondary px-1 pt-2 pb-1"
+            >
+              {{ category }}
+            </div>
 
-                  <div slot="content" class="px-3 py-2 mt-2 text-muted bgLight rounded" [innerHTML]="item.answer">
-                  </div>
-                </ion-accordion>
-              </div>
-            </ng-container>
-          </ion-accordion-group>
+            <ion-accordion-group class="d-flex flex-column gap-2">
+              @for (item of getItemsForCategory(category); track item.id) {
+              <ion-accordion
+                [value]="item.id"
+                class="rounded-3 overflow-hidden faq-item"
+              >
+                <ion-item button slot="header" color="light" lines="none">
+                  <ion-label class="ion-text-wrap fw-semibold small py-1">
+                    {{ item.question }}
+                  </ion-label>
+                </ion-item>
+
+                <div
+                  slot="content"
+                  class="px-3 pb-3 pt-1 text-body-secondary faq-answer"
+                >
+                  <p class="mb-0">{{ item.answer }}</p>
+
+                  @if (item.points?.length) {
+                  <ul class="mb-0 ps-3 mt-2 d-flex flex-column gap-1">
+                    @for (point of item.points; track $index) {
+                    <li>
+                      @if (point.label) {
+                      <strong class="text-body">{{ point.label }}</strong>
+                      }
+                      {{ point.text }}
+                    </li>
+                    }
+                  </ul>
+                  }
+
+                  @if (item.footer) {
+                  <p class="mb-0 mt-2">{{ item.footer }}</p>
+                  }
+                </div>
+              </ion-accordion>
+              }
+            </ion-accordion-group>
+          </div>
+          }
+        } @else {
+        <div
+          class="d-flex flex-column align-items-center justify-content-center text-body-secondary text-center py-4 px-3"
+        >
+          <ion-icon
+            name="search-outline"
+            class="fs-2 mb-1 opacity-75"
+            aria-hidden="true"
+          ></ion-icon>
+          <p class="small mb-2">No matching FAQ items found.</p>
+          <ion-button size="small" fill="outline" (click)="clearFilters()">
+            Reset filters
+          </ion-button>
         </div>
-      </ng-container>
-    </div>
-
-  </ion-accordion>
-</ion-accordion-group>
+        }
+      </div>
+    </ion-accordion>
+  </ion-accordion-group>
+</ion-card>

@@ -1,5 +1,5 @@
 import { Component, QueryList, ViewChild, ViewChildren } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { IonAccordionGroup } from '@ionic/angular';
 
 import { CalculationService } from '../services/calculation.service';
@@ -33,8 +33,13 @@ export class ClientDetailsPage {
   transactions = { active: 0, closed: 0 };
   pageRefreshSub: Subscription;
 
+  onBulkApprove = () => this.bulkApproveHandler();
+  onBulkDelete = () => this.bulkDeleteHandler();
+  onBulkShare = () => this.bulkShareHandler();
+
   constructor(
     private activatedRoute: ActivatedRoute,
+    private router: Router,
     private dataBaseService: DataBaseService,
     private commonService: CommonService,
     private calculationService: CalculationService,
@@ -49,6 +54,7 @@ export class ClientDetailsPage {
     this.clientId = this.activatedRoute.snapshot.params.key;
     this.isOldStyle =
       LocalStorageUtils.getStringItem(localStorConsts.isOldStyle) === 'true';
+
     this.dataBaseService.getClientByKey(this.clientId).then((res) => {
       this.client = res || { name: 'Data not found', data: [] };
       this.client.id = this.clientId;
@@ -56,6 +62,7 @@ export class ClientDetailsPage {
       this.hideSkeletonText = true;
     });
 
+    this.pageRefreshSub?.unsubscribe();
     this.pageRefreshSub = this.commonService.pageRefreshEmitter.subscribe(
       (newClient) => {
         if (newClient) this.updateDependencies(newClient);
@@ -77,7 +84,7 @@ export class ClientDetailsPage {
   }
 
   calculateInterest(data) {
-    const intArr = this.calculationService.calculateTotalInterest(
+    return this.calculationService.getTotalInterestAmount(
       {
         principal: data.principal,
         rate: data.interest,
@@ -85,17 +92,16 @@ export class ClientDetailsPage {
       },
       data.closedOn || this.today,
     );
-    return Math.round(intArr[0].intAmt * 100) / 100;
   }
 
   getColor(detail) {
+    if (detail?.closedOn) {
+      return 'success';
+    }
     const { tm } = this.calculationService.calculateTimePeriod(
       detail?.startDate,
     );
-
-    if (detail?.closedOn) {
-      return 'success';
-    } else if (tm >= 30) {
+    if (tm >= 30) {
       return 'danger';
     } else if (tm >= 24) {
       return 'warning';
@@ -266,12 +272,21 @@ export class ClientDetailsPage {
       .bulkUpdateClientByKey(this.client.id, this.client, 'delete')
       .then(() => {
         this.commonService.dismissLoading();
-        this.client.data = this.client.data.filter((record) => !record.deleted);
+        this.client.data = this.client.data.filter(
+          (record) => !record.bulkDeleted,
+        );
         this.selectedChips = [];
         this.updateDependencies(this.client);
-        this.commonService.presentToast(
-          'Selected transactions have been deleted successfully.',
-        );
+        if (this.client.data.length < 1) {
+          this.commonService.presentToast(
+            'The client has been deleted completely.<br>Redirecting to the Clients List tab.',
+          );
+          this.router.navigate(['clients-list']);
+        } else {
+          this.commonService.presentToast(
+            'Selected transactions have been deleted successfully.',
+          );
+        }
       });
   }
 

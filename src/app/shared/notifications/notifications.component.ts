@@ -1,10 +1,12 @@
 import { Component, Input, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { IonItemSliding } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { CommonService } from '../../services/common.service';
 import {
   NotificationService,
   NotificationSettings,
+  PaymentNotification,
 } from '../../services/notification.service';
 
 @Component({
@@ -23,15 +25,19 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     minimumAgeYears: 3,
     reminderIntervalMonths: 2,
   };
-  notifications: any[] = [];
+  notifications: PaymentNotification[] = [];
   isNotificationModalOpen = false;
-  private notificationsSub: Subscription;
+  private notificationsSub?: Subscription;
 
   constructor(
     private router: Router,
     private commonService: CommonService,
     private notificationService: NotificationService,
   ) {}
+
+  get unreadCount(): number {
+    return this.notifications.filter((n) => !n.read).length;
+  }
 
   ngOnInit() {
     this.notificationSettings = this.notificationService.getSettings();
@@ -85,13 +91,23 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     this.isNotificationModalOpen = true;
   }
 
-  markAsRead(notification: any) {
+  markAsRead(notification: PaymentNotification) {
+    if (notification.read) return;
     this.notificationService.markAsRead(notification.id);
     const note = this.notifications.find((n) => n.id === notification.id);
     if (note) note.read = true;
   }
 
-  dismissNotification(notification: any) {
+  markAllAsRead() {
+    this.notificationService.markAllAsRead();
+    this.notifications = this.notifications.map((n) => ({ ...n, read: true }));
+  }
+
+  dismissNotification(
+    notification: PaymentNotification,
+    slidingItem?: IonItemSliding,
+  ) {
+    slidingItem?.close();
     this.notificationService.dismissNotification(notification.id);
     this.notifications = this.notifications.filter(
       (n) => n.id !== notification.id,
@@ -103,11 +119,30 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     this.notifications = [];
   }
 
-  openNoteRecord(note: any) {
+  openNoteRecord(note: PaymentNotification, slidingItem?: IonItemSliding) {
+    slidingItem?.close();
+    this.markAsRead(note);
     this.isNotificationModalOpen = false;
     setTimeout(() => {
       this.router.navigate(['clients-list', 'client-details', note.key]);
     });
+  }
+
+  getNotificationDetail(body?: string): string {
+    if (!body) return '';
+    const parts = body.split('|');
+    return (parts[1] ?? body).trim();
+  }
+
+  formatPrincipal(principal: string | number | undefined): string {
+    if (principal === undefined || principal === null || principal === '') {
+      return '₹0';
+    }
+    const numeric = Number(String(principal).replace(/,/g, ''));
+    if (Number.isFinite(numeric)) {
+      return `₹${numeric.toLocaleString('en-IN')}`;
+    }
+    return `₹${principal}`;
   }
 
   getFormattedDate(date: string | Date): string {

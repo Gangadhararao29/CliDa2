@@ -127,7 +127,7 @@
             </ion-buttons>
           </ion-toolbar>
         </ion-header>
-        <ion-content>
+        <ion-content [attr.data-bs-theme]="theme">
           <!-- <div class="bgLight m-2 rounded p-1">
             <ion-grid>
               <ion-row>
@@ -182,7 +182,7 @@
 
 
   <div class="text-center mb-2" [attr.data-bs-theme]="theme">
-    <div class="text-muted">
+    <div class="text-body-secondary">
       <strong class="text-grad">CliDa</strong><br>
       <span class="badge bg-info text-dark">{{isWebVersion ? 'Web Version' : 'Android Version'}} :
         {{currentVersion}}</span>

@@ -2,24 +2,19 @@
   <ion-toolbar>
     <ion-title>Interest Calculator</ion-title>
     <ion-buttons slot="primary">
-      <ion-button (click)="routeToCalculator2()">
-        <span class="position-relative d-inline-block">
-          <ion-icon name="calculator-outline" class="fs-4"></ion-icon>
-          <span class="position-absolute start-50 top-0" style="font-size: 75%">
-            🔽
-          </span>
-        </span>
+      <ion-button aria-label="Switch to Lease Calculator" (click)="routeToCalculator2()">
+        <ion-icon slot="icon-only" name="swap-horizontal-outline" aria-hidden="true"></ion-icon>
       </ion-button>
 
-      <ion-button (click)="openHistory()">
-        <ion-icon name="receipt-outline"></ion-icon>
+      <ion-button aria-label="Calculation history" (click)="openHistory()">
+        <ion-icon slot="icon-only" name="receipt-outline" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
-  <div class="container my-2" [attr.data-bs-theme]="theme">
+<ion-content [attr.data-bs-theme]="theme">
+  <div class="container my-2">
     <ng-container *ngFor="let clientDetail of presentObj?.data">
       <ion-badge [color]="clientDetail.id == linkData.id ? 'primary' : 'light'" class="mx-1 mb-1 p-2"
         (click)="changeCalcData(clientDetail)" style="cursor: pointer">
@@ -45,7 +40,7 @@
                 name="principal" [(ngModel)]="linkData.principal" required [class.is-valid]="principal.valid"
                 [class.is-invalid]="principal.invalid &&  formRef.submitted" />
               <label for="principal">Principal</label>
-              <div id="principal" class="invalid-feedback">
+              <div class="invalid-feedback">
                 Please enter Principal amount.
               </div>
             </div>
@@ -57,7 +52,7 @@
                 name="interest" #interest="ngModel" required [class.is-valid]="interest.valid"
                 [class.is-invalid]="interest.invalid &&  formRef.submitted" />
               <label for="interest">Interest rate</label>
-              <div id="interest" class="invalid-feedback">
+              <div class="invalid-feedback">
                 Please enter interest value.
               </div>
             </div>
@@ -85,7 +80,7 @@
             <label for="startDate">
               <span class="formLabel">Start date</span>
             </label>
-            <div id="startDate" class="invalid-feedback">
+            <div class="invalid-feedback">
               Please enter start Date.
             </div>
           </div>
@@ -94,7 +89,7 @@
               #endDate="ngModel" [class.is-valid]="endDate.valid"
               [class.is-invalid]="endDate.invalid &&  formRef.submitted" />
             <label for="endDate"><span class="formLabel">End date</span></label>
-            <div id="endDate" class="invalid-feedback">
+            <div class="invalid-feedback">
               Please enter end Date.
             </div>
           </div>
@@ -122,8 +117,8 @@
         <div class="my-2 p-2 border border-1 border-success rounded">
           <div class="d-flex justify-content-between align-items-center gap-3">
             <div class="flex-fill" style="font-size: 0.9rem">
-              <span class="text-muted">Compound Interest</span> <br />
-              <span class="small text-muted mt-1">Recalculate over a period of</span>
+              <span class="text-body-secondary">Compound Interest</span> <br />
+              <span class="small text-body-secondary mt-1">Recalculate over a period of</span>
               <br />
               <ion-range class="formControl" id="compInt" name="compInt" [(ngModel)]="linkData.compInt" [min]="1"
                 [max]="5" [value]="3" [ticks]="true" [snaps]="true" color="success"></ion-range>
@@ -151,8 +146,8 @@
       </div>
 
       <div *ngIf="linkData?.closedOn" class="bg-success rounded-3 text-light my-2">
-        <div class="d-flex align-items-center p-2 justify-content-between">
-          <ion-icon name="checkmark-circle" size="large" class="closed-record-icon"></ion-icon>
+        <div class="d-flex align-items-center p-2 gap-2 justify-content-between">
+          <ion-icon name="checkmark-circle" size="large" class="closed-record-icon flex-shrink-0" aria-hidden="true"></ion-icon>
           <div>
             Record closed <br />
             on <b>{{linkData?.closedOn.split('-').reverse().join('/')}}</b>

@@ -1,9 +1,16 @@
 import { Component, Input } from '@angular/core';
 
+interface FAQPoint {
+  label?: string;
+  text: string;
+}
+
 interface FAQItem {
   id: string;
   question: string;
   answer: string;
+  points?: FAQPoint[];
+  footer?: string;
   category: string;
 }
 
@@ -15,6 +22,9 @@ interface FAQItem {
 })
 export class FaqComponent {
   @Input() theme: string = '';
+
+  searchQuery = '';
+  selectedCategory = 'All';
 
   faqItems: FAQItem[] = [
     {
@@ -28,15 +38,48 @@ export class FaqComponent {
       id: 'credits-debits',
       category: 'Getting Started',
       question: '📊 What are Credits and Debits?',
-      answer:
-        'In CliDa, transaction types are defined as follows:<br>• <b>Credits:</b> Loans or advances you provided to others (receivables/investments). These are represented as positive values.<br>• <b>Debits:</b> Money or funding you received from others (payables/borrowings). These are represented as negative values.<br>The app automatically calculates the accumulated interest for both transaction types, enabling you to manage what you owe and what is owed to you from a single interface.',
+      answer: 'In CliDa, transaction types are defined as follows:',
+      points: [
+        {
+          label: 'Credits:',
+          text: 'Loans or advances you provided to others (receivables/investments). These are represented as positive values.',
+        },
+        {
+          label: 'Debits:',
+          text: 'Money or funding you received from others (payables/borrowings). These are represented as negative values.',
+        },
+      ],
+      footer:
+        'The app automatically calculates the accumulated interest for both transaction types, enabling you to manage what you owe and what is owed to you from a single interface.',
     },
     {
       id: 'colors',
       category: 'Getting Started',
       question: '🎨 What do the different colors mean?',
       answer:
-        'CliDa uses visual color coding to indicate the age of active transactions:<br>• 🔴 <b>Red:</b> Represents aging transactions that are 2.5 years or older.<br>• 🟡 <b>Yellow:</b> Represents transactions that are between 2 and 2.5 years old.<br>• 🔵 <b>Blue:</b> Represents transactions that are between 1 and 2 years old.<br>• ⚫ <b>Gray:</b> Represents newer transactions that are less than 1 year old.<br>• 🟢 <b>Green:</b> Represents successfully paid/closed transactions. This categorization helps you instantly prioritize collections and follow-ups.',
+        'CliDa uses visual color coding to indicate the age of active transactions:',
+      points: [
+        {
+          label: '🔴 Red:',
+          text: 'Represents aging transactions that are 2.5 years or older.',
+        },
+        {
+          label: '🟡 Yellow:',
+          text: 'Represents transactions that are between 2 and 2.5 years old.',
+        },
+        {
+          label: '🔵 Blue:',
+          text: 'Represents transactions that are between 1 and 2 years old.',
+        },
+        {
+          label: '⚫ Gray:',
+          text: 'Represents newer transactions that are less than 1 year old.',
+        },
+        {
+          label: '🟢 Green:',
+          text: 'Represents successfully paid/closed transactions. This categorization helps you instantly prioritize collections and follow-ups.',
+        },
+      ],
     },
     {
       id: 'search-bar',
@@ -78,14 +121,27 @@ export class FaqComponent {
       category: 'Features',
       question: '📱 Can I use the app offline?',
       answer:
-        'Yes, CliDa is built with an offline-first architecture. All your clients, transactions, calculations, and settings are saved securely on your device\'s local database. You can add, edit, and search your data without an active internet connection. An internet connection is only needed when syncing data to Cloud Backup or restoring it.',
+        "Yes, CliDa is built with an offline-first architecture. All your clients, transactions, calculations, and settings are saved securely on your device's local database. You can add, edit, and search your data without an active internet connection. An internet connection is only needed when syncing data to Cloud Backup or restoring it.",
     },
     {
       id: 'calculators',
       category: 'Tools',
       question: '🧮 What calculators are available?',
-      answer:
-        'CliDa comes with built-in financial calculators:<br>• <b>Simple Interest:</b> Computes basic interest accumulated over a specific date range or duration.<br>• <b>Compound Interest:</b> Calculates interest compounded at custom intervals (e.g., monthly, quarterly, half-yearly, or annually).<br>• <b>Lease Calculator:</b> Computes payments, durations, and totals for agricultural or commercial land leases over multiple years based on acres and rate per acre.',
+      answer: 'CliDa comes with built-in financial calculators:',
+      points: [
+        {
+          label: 'Simple Interest:',
+          text: 'Computes basic interest accumulated over a specific date range or duration.',
+        },
+        {
+          label: 'Compound Interest:',
+          text: 'Calculates interest compounded at custom intervals (e.g., monthly, quarterly, half-yearly, or annually).',
+        },
+        {
+          label: 'Lease Calculator:',
+          text: 'Computes payments, durations, and totals for agricultural or commercial land leases over multiple years based on acres and rate per acre.',
+        },
+      ],
     },
     {
       id: 'share-calculations',
@@ -99,7 +155,21 @@ export class FaqComponent {
       category: 'Dashboard',
       question: '📈 What charts are available?',
       answer:
-        'The Dashboard provides visual analytics using multiple chart types:<br>• <b>Pie Chart:</b> Shows the visual breakdown of Credits vs. Debits.<br>• <b>Line Chart:</b> Illustrates interest and principal trends over time.<br>• <b>Bar Charts:</b> Display your top earning clients and interest rate distribution. You can tap on legends to show/hide specific datasets.',
+        'The Dashboard provides visual analytics using multiple chart types:',
+      points: [
+        {
+          label: 'Pie Chart:',
+          text: 'Shows the visual breakdown of Credits vs. Debits.',
+        },
+        {
+          label: 'Line Chart:',
+          text: 'Illustrates interest and principal trends over time.',
+        },
+        {
+          label: 'Bar Charts:',
+          text: 'Display your top earning clients and interest rate distribution. You can tap on legends to show/hide specific datasets.',
+        },
+      ],
     },
     {
       id: 'dashboard-custom',
@@ -120,7 +190,7 @@ export class FaqComponent {
       category: 'Notifications',
       question: '🔕 How do I manage notifications?',
       answer:
-        'You can toggle payment alerts on or off in Settings. When enabled, a notification icon will appear when reminders are due. Click the icon to view, mark individual items as read, dismiss alerts, or clear all at once. Clicking a reminder navigates you directly to that transaction\'s details.',
+        "You can toggle payment alerts on or off in Settings. When enabled, a notification icon will appear when reminders are due. Click the icon to view, mark individual items as read, dismiss alerts, or clear all at once. Clicking a reminder navigates you directly to that transaction's details.",
     },
     {
       id: 'backup',
@@ -134,14 +204,34 @@ export class FaqComponent {
       category: 'Data Safety',
       question: '♻️ How do I restore data from cloud?',
       answer:
-        'To restore your data, go to Account Settings, sign in to your Google account, and click "Restore from Cloud Backup." You can choose:<br>• <b>Merge:</b> Combines the cloud copy with your current local database without deleting new local records.<br>• <b>Overwrite:</b> Replaces the entire local database with the cloud copy (useful when transferring to a new device).',
+        'To restore your data, go to Account Settings, sign in to your Google account, and click "Restore from Cloud Backup." You can choose:',
+      points: [
+        {
+          label: 'Merge:',
+          text: 'Combines the cloud copy with your current local database without deleting new local records.',
+        },
+        {
+          label: 'Overwrite:',
+          text: 'Replaces the entire local database with the cloud copy (useful when transferring to a new device).',
+        },
+      ],
     },
     {
       id: 'export-local',
       category: 'Data Safety',
       question: '💾 Can I export data locally?',
       answer:
-        'Yes, you can export your entire database for manual backups or offline sharing. Go to Account Settings under "Local Data Sync" and select either **JSON** format (recommended for importing back into CliDa) or **Excel** format (.xlsx) to view and edit your transactions in spreadsheet software.',
+        'Yes, you can export your entire database for manual backups or offline sharing. Go to Account Settings under "Local Data Sync" and select either:',
+      points: [
+        {
+          label: 'JSON:',
+          text: 'Recommended format for importing back into CliDa.',
+        },
+        {
+          label: 'Excel (.xlsx):',
+          text: 'Spreadsheet format to view and edit your transactions.',
+        },
+      ],
     },
     {
       id: 'data-loss',
@@ -155,11 +245,58 @@ export class FaqComponent {
       category: 'Data Management',
       question: '🧹 What is Data Maintenance?',
       answer:
-        'The Data Maintenance toolkit in Account Settings provides administrative controls for your database:<br>• <b>Database Audit/Repair:</b> Fixes corrupted structures and indexing issues.<br>• <b>Purge Closed Records:</b> Cleans up closed/paid transactions to free storage space.<br>• <b>Factory Reset:</b> Permanently deletes all local data, settings, and logs to start fresh.',
+        'The Data Maintenance toolkit in Account Settings provides administrative controls for your database:',
+      points: [
+        {
+          label: 'Database Audit/Repair:',
+          text: 'Fixes corrupted structures and indexing issues.',
+        },
+        {
+          label: 'Purge Closed Records:',
+          text: 'Cleans up closed/paid transactions to free storage space.',
+        },
+        {
+          label: 'Factory Reset:',
+          text: 'Permanently deletes all local data, settings, and logs to start fresh.',
+        },
+      ],
     },
   ];
 
   getCategories(): string[] {
     return [...new Set(this.faqItems.map((item) => item.category))];
+  }
+
+  getVisibleCategories(): string[] {
+    const categories =
+      this.selectedCategory === 'All'
+        ? this.getCategories()
+        : [this.selectedCategory];
+
+    return categories.filter((cat) => this.getItemsForCategory(cat).length > 0);
+  }
+
+  getItemsForCategory(category: string): FAQItem[] {
+    const query = this.searchQuery.trim().toLowerCase();
+
+    return this.faqItems.filter((item) => {
+      if (item.category !== category) return false;
+      if (!query) return true;
+
+      const pointsText =
+        item.points?.map((p) => `${p.label ?? ''} ${p.text}`).join(' ') ?? '';
+      const searchable =
+        `${item.question} ${item.answer} ${pointsText} ${item.footer ?? ''} ${item.category}`.toLowerCase();
+      return searchable.includes(query);
+    });
+  }
+
+  selectCategory(category: string) {
+    this.selectedCategory = category;
+  }
+
+  clearFilters() {
+    this.searchQuery = '';
+    this.selectedCategory = 'All';
   }
 }

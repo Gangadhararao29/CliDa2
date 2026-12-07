@@ -1,4 +1,4 @@
-// Keep accordion surfaces transparent inside the light card.
+// Keep accordion surfaces transparent inside the card.
 .dashboard-accordion {
   background: transparent;
 }
@@ -10,6 +10,10 @@
 }
 
 ion-card {
-  margin: 15px 0px !important;
+  margin: 15px 0 !important;
   border-radius: 8px;
+}
+
+ion-progress-bar {
+  height: 6px;
 }

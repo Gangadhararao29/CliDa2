@@ -5,8 +5,8 @@
     </ion-buttons>
     <ion-title>{{client?.name}}</ion-title>
     <ion-buttons slot="primary">
-      <ion-button (click)="toggleLayout()">
-        <ion-icon slot="icon-only" name="repeat"></ion-icon>
+      <ion-button aria-label="Toggle compact layout" (click)="toggleLayout()">
+        <ion-icon slot="icon-only" name="repeat" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
     <ion-progress-bar *ngIf="!hideSkeletonText" type="indeterminate"></ion-progress-bar>
@@ -91,8 +91,8 @@
       </ion-chip>
     </div>
 
-    <app-summary-table [selectedChips]="selectedChips" [bulkApproveHandler]="bulkApproveHandler.bind(this)"
-      [bulkDeleteHandler]="bulkDeleteHandler.bind(this)" [bulkShareHandler]="bulkShareHandler.bind(this)"
+    <app-summary-table [selectedChips]="selectedChips" [bulkApproveHandler]="onBulkApprove"
+      [bulkDeleteHandler]="onBulkDelete" [bulkShareHandler]="onBulkShare"
       [theme]="theme"></app-summary-table>
   </div>
 
@@ -170,15 +170,15 @@
             (cleanUp)="accordionCleanUp()"></app-client-data-view>
         </div>
         } @else if(selectedChips.length == 0){
-        <div class="text-center text-muted mt-5 opacity-50">
-          <ion-icon name="documents-outline" style="font-size: 64px;"></ion-icon>
+        <div class="text-center text-body-secondary mt-5 opacity-50">
+          <ion-icon name="documents-outline" style="font-size: 64px;" aria-hidden="true"></ion-icon>
           <p class="mt-2">Select a transaction to view details</p>
         </div>
         }
 
         <div class="mt-2">
-          <app-summary-table [selectedChips]="selectedChips" [bulkApproveHandler]="bulkApproveHandler.bind(this)"
-            [bulkDeleteHandler]="bulkDeleteHandler.bind(this)" [bulkShareHandler]="bulkShareHandler.bind(this)" [theme]="theme">
+          <app-summary-table [selectedChips]="selectedChips" [bulkApproveHandler]="onBulkApprove"
+            [bulkDeleteHandler]="onBulkDelete" [bulkShareHandler]="onBulkShare" [theme]="theme">
           </app-summary-table>
         </div>
       </div>

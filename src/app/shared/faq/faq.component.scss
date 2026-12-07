@@ -1,17 +1,24 @@
-/* Ionic accordion styling - minimal SCSS */
-ion-accordion {
-  margin-bottom: 0.5rem;
-}
-
-ion-item[slot='header'] {
-  --padding-start: 1rem;
-  --padding-end: 1rem;
-}
-
-.bg-medium-tint {
+.faq-panel {
   background-color: var(--ion-color-medium-tint);
 }
 
-.bgLight {
+.faq-search {
+  --border-radius: 0.5rem;
+}
+
+.faq-chips {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.faq-item {
+  border: 1px solid rgba(var(--ion-color-dark-rgb), 0.1);
+}
+
+.faq-answer {
   background-color: var(--ion-color-light);
+  line-height: 1.55;
 }

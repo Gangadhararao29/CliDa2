@@ -114,4 +114,19 @@ export class LeaseboardComponent implements OnChanges {
   currencyFormatter(value: number) {
     return this.commonService.formatCurrency(value);
   }
+
+  getPendingAmount(summary: YearSummary): number {
+    return Math.max(0, summary.expectedAmount - summary.receivedAmount);
+  }
+
+  getProgressRatio(summary: YearSummary): number {
+    if (!summary.expectedAmount || summary.expectedAmount <= 0) {
+      return 0;
+    }
+    return Math.min(1, Math.max(0, summary.receivedAmount / summary.expectedAmount));
+  }
+
+  getProgressPercent(summary: YearSummary): number {
+    return Math.round(this.getProgressRatio(summary) * 100);
+  }
 }

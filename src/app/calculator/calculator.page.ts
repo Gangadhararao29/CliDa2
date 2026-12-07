@@ -69,8 +69,10 @@ export class CalculatorPage {
       const recordId = params[1];
 
       this.dataBaseService.getClientByKey(clientID).then((res) => {
+        if (!res) return;
         this.presentObj = res;
-        this.linkData = res.data.find((record) => record.id == recordId);
+        const found = res.data?.find((record) => record.id == recordId);
+        this.linkData = found ? { ...found } : { timePeriod: { d: null, m: null, y: null } };
         this.linkData.name = res.name;
         this.linkData.endDate =
           this.linkData.closedOn || this.commonService.today;
@@ -86,7 +88,7 @@ export class CalculatorPage {
 
   changeCalcData(clientDetail?: any) {
     if (clientDetail) {
-      this.linkData = clientDetail;
+      this.linkData = { ...clientDetail };
       this.linkData.name = clientDetail?.name || this.presentObj?.name || '';
       this.linkData.endDate =
         this.linkData.closedOn || this.commonService.today;
@@ -188,15 +190,14 @@ export class CalculatorPage {
         );
 
         this.showCalculatedData = true;
+        this.saveCalcLogs(this.finalInterest);
         this.commonService.presentToast(
           'The interest has been calculated successfully.',
         );
       } else {
         this.showCalculatedData = false;
-        this.dateInputErrorAlert(formRef.timePeriodType === 'dates');
+        this.dateInputErrorAlert(formRef.value.timePeriodType === 'dates');
       }
-
-      this.saveCalcLogs(this.finalInterest);
     }
   }
 
