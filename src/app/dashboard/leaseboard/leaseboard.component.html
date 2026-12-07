@@ -1,0 +1,121 @@
+<ion-card color="light" class="my-2 rounded-2 shadow-sm" [attr.data-bs-theme]="theme">
+  <ion-item color="light" lines="full">
+    <ion-label>
+      <span class="fw-bold" style="font-size: 1.25rem">Leases Board</span>
+    </ion-label>
+  </ion-item>
+
+  <ion-accordion-group expand="inset" class="m-0">
+    <!-- Show Loading State -->
+    <div *ngIf="isLoading" class="p-4 text-center text-muted">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p class="mt-2 mb-0">Loading summary...</p>
+    </div>
+
+    <!-- The 4 Years Rows -->
+    <ion-accordion
+      *ngFor="let summary of yearlySummaries"
+      [value]="summary.year"
+      class="dashboard-accordion"
+    >
+      <!-- HEADER ROW (Always Visible) -->
+      <ion-item slot="header" color="light" lines="full">
+        <ion-label class="w-100 py-1">
+          <!-- Top section: Year & Acres -->
+          <div class="d-flex align-items-center mb-1 gap-1">
+            <h2 class="m-0 fw-bold fs-6">{{ summary.year }}</h2>
+            <span class="badge bg-secondary rounded-pill px-2 py-1 ms-auto">
+              {{ summary.totalAcres | number: "1.1-2" }} Acres
+            </span>
+            <span class="badge bg-secondary rounded-pill px-2 py-1">
+              {{ summary.totalClients }} Clients
+            </span>
+          </div>
+
+          <!-- Middle section: Received / Expected amounts -->
+          <div class="mb-1 fs-6">
+            <span class="text-success fw-bold">{{
+              currencyFormatter(summary.receivedAmount)
+            }}</span>
+            <span class="text-muted mx-1">/</span>
+            <span class="text-muted">{{
+              currencyFormatter(summary.expectedAmount)
+            }}</span>
+          </div>
+
+          <!-- Progress bar -->
+          <ion-progress-bar
+            class="rounded mb-1"
+            style="height: 6px"
+            [value]="
+              summary.expectedAmount
+                ? summary.receivedAmount / summary.expectedAmount
+                : 0
+            "
+            [color]="
+              summary.receivedAmount >= summary.expectedAmount
+                ? 'success'
+                : 'warning'
+            "
+          >
+          </ion-progress-bar>
+
+          @let pendingAmount = summary.expectedAmount - summary.receivedAmount;
+
+          <!-- Bottom section: Pending inline summary -->
+          <div class="small text-muted" *ngIf="pendingAmount > 0">
+            Pending:
+            <span class="text-danger fw-bold">{{
+              currencyFormatter(pendingAmount)
+            }}</span>
+            ({{ summary.pendingClients.length }} clients)
+          </div>
+          <div
+            class="small text-success"
+            *ngIf="pendingAmount === 0 && summary.expectedAmount > 0"
+          >
+            <ion-icon
+              name="checkmark-circle-outline"
+              class="align-middle"
+            ></ion-icon>
+            All cleared!
+          </div>
+        </ion-label>
+      </ion-item>
+
+      <!-- EXPANDED CONTENT (Pending Clients List) -->
+      <div slot="content" class="px-2 pb-2 pt-0">
+        <div
+          class="text-uppercase small text-muted fw-bold border-bottom border-secondary pb-1 mb-2"
+          *ngIf="summary.pendingClients.length > 0"
+        >
+          Pending Breakdown
+        </div>
+
+        <ion-list lines="none" class="p-0 bg-transparent">
+          <ion-item
+            *ngFor="let client of summary.pendingClients"
+            color="light"
+            class="p-0 item-transparent"
+          >
+            <ion-label class="my-1">
+              <h3 class="fw-bold fs-6 m-0">{{ client.name }}</h3>
+              <p class="text-muted small m-0">{{ client.acres }} Acres</p>
+            </ion-label>
+            <ion-note slot="end" class="text-danger fw-bold text-nowrap m-0 fs-6">
+              {{ currencyFormatter(client.expectedAmount) }}
+            </ion-note>
+          </ion-item>
+
+          <div
+            *ngIf="summary.pendingClients.length === 0"
+            class="text-success small py-2 d-flex align-items-center"
+          >
+            <ion-icon name="checkmark-circle" class="me-1 fs-5"></ion-icon>
+            No pending clients for this year.
+          </div>
+        </ion-list>
+      </div>
+    </ion-accordion>
+  </ion-accordion-group>
+</ion-card>

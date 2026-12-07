@@ -2,6 +2,10 @@ import { Component, OnInit, Renderer2 } from '@angular/core';
 import { NotificationService } from './services/notification.service';
 import { FirebaseService } from './services/firebase.service';
 import { LocalStorageUtils, localStorConsts } from './shared/local-storage';
+import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
+import { filter, take } from 'rxjs';
+import { ConsoleLogService } from './services/console-log.service';
+import { AnalyticsTrackingService } from './analytics-tracking.service';
 
 @Component({
   selector: 'app-root',
@@ -14,13 +18,23 @@ export class AppComponent implements OnInit {
     private renderer: Renderer2,
     private notificationService: NotificationService,
     private firebaseService: FirebaseService,
+    private swUpdate: SwUpdate,
+    private consoleLogService: ConsoleLogService,
+    private analyticsTrackingService: AnalyticsTrackingService,
   ) {}
 
   ngOnInit() {
+    this.analyticsTrackingService.trackAppOpen();
     this.setAppTheme();
-    this.notificationService.initializeListeners();
-    this.notificationService.initializeNotificationCheck();
-    this.firebaseService.initializeAutoBackup();
+    this.checkForSwUpdates();
+
+    // Defer everything else so it doesn't block the first render
+    setTimeout(() => {
+      this.consoleLogService.initialize();
+      this.notificationService.initializeListeners();
+      this.notificationService.initializeNotificationCheck();
+      this.firebaseService.initializeAutoBackup();
+    }, 2000);
   }
 
   private setAppTheme() {
@@ -39,6 +53,30 @@ export class AppComponent implements OnInit {
       } else {
         this.renderer.removeClass(document.body, 'dark');
       }
+    }
+  }
+
+  private checkForSwUpdates() {
+    if (!this.swUpdate.isEnabled) return;
+
+    this.swUpdate.versionUpdates
+      .pipe(
+        filter((evt): evt is VersionReadyEvent => evt.type === 'VERSION_READY'),
+        take(1), // ← KEY FIX: only respond to the first event, ignore duplicates
+      )
+      .subscribe(() => this.showUpdateAlert());
+
+    // Slight delay so the subscription above is fully set up
+    // before the active check can emit
+    setTimeout(() => this.swUpdate.checkForUpdate(), 100);
+  }
+
+  private showUpdateAlert() {
+    let userMessage =
+      'New update is available. Do you want to reload to get the latest updates and improvements?';
+
+    if (confirm(userMessage)) {
+      document.location.reload();
     }
   }
 }

@@ -1,0 +1,85 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button></ion-back-button>
+    </ion-buttons>
+    <ion-title>Console Logs</ion-title>
+    <ion-buttons slot="end">
+      <ion-button color="danger" aria-label="Clear console logs" [disabled]="!logs.length"
+        (click)="logService.clear()">
+        <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<!-- Reusable: keeps line breaks and wraps long lines, no `white-space` CSS needed -->
+<ng-template #textLines let-text>
+  @for (line of text?.split('\n'); track $index) {
+  <div>{{ line }}</div>
+  }
+</ng-template>
+
+<ion-content [attr.data-bs-theme]="theme">
+
+  <!-- Empty state -->
+  @if (!logs.length) {
+  <div class="d-flex flex-column align-items-center justify-content-center text-body-secondary text-center py-5 my-5">
+    <ion-icon name="terminal-outline" class="display-3 mb-3"></ion-icon>
+    <h4>No errors captured yet</h4>
+  </div>
+  }
+
+  <div class="my-2 container">
+    @for (log of logs; track $index) {
+
+    <!-- Date separator -->
+    @if (isNewDateGroup(log, $index)) {
+    <div class="text-body-secondary fw-semibold mt-2 mb-2 px-1">
+      {{ log.timestamp | date : 'MMMM dd, yyyy' }}
+    </div>
+    }
+
+    <!-- Coloured left accent for errors and warnings -->
+    <ion-card color="light" class="mx-0 mb-2 rounded-3 shadow-none border-2"
+      [class.border-start]="log.level === 'error' || log.level === 'warn'"
+      [class.border-danger]="log.level === 'error'" [class.border-warning]="log.level === 'warn'">
+      <ion-card-content class="p-2">
+
+        <!-- Time + level badge -->
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-body-secondary small font-monospace">{{ log.timestamp | date : 'HH:mm:ss' }}</span>
+          <ion-badge [color]="badgeColor(log.level)">{{ log.level.toUpperCase() }}</ion-badge>
+        </div>
+
+        <!-- Message: full for errors, first line otherwise -->
+        <div class="small font-monospace text-break mb-1" [class.text-danger]="log.level === 'error'"
+          [class.text-warning-emphasis]="log.level === 'warn'">
+          <ng-container *ngTemplateOutlet="textLines; context: {
+              $implicit: log.level === 'error' ? log.message : getFirstLine(log.message, log.level)
+            }"></ng-container>
+        </div>
+
+        <!-- Trace / info toggle -->
+        @if (isExpandable(log)) {
+        <ion-button fill="clear" size="small" color="dark" class="m-0" [attr.aria-expanded]="isExpanded($index)"
+          (click)="toggleExpand($index)">
+          <ion-icon slot="start" [name]="isExpanded($index) ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+          @if (log.level === 'error') {
+          {{ isExpanded($index) ? 'Hide Trace' : 'Show Trace' }}
+          } @else {
+          {{ isExpanded($index) ? 'Hide Info' : 'Show More Info' }}
+          }
+        </ion-button>
+
+        @if (isExpanded($index)) {
+        @let trace = log.level === 'error' ? log.stack : (getRemainingLines(log.message, log.level) || log.stack);
+        <pre class="small mt-2 mb-0 p-2 rounded bg-dark text-white-50 overflow-x-auto">{{ trace }}</pre>
+        }
+        }
+
+      </ion-card-content>
+    </ion-card>
+    }
+  </div>
+</ion-content>

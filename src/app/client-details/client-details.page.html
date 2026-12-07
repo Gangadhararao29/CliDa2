@@ -25,10 +25,10 @@
         <span class="fw-semibold ms-1">Transactions : </span>
         <div class="d-flex gap-2">
           <ion-chip class="active-chip m-0">
-            Active : {{transactions.active}}
+            Active: {{transactions.active}}
           </ion-chip>
           <ion-chip class="closed-chip m-0">
-            Closed : {{transactions.closed}}
+            Closed: {{transactions.closed}}
           </ion-chip>
         </div>
       </div>
@@ -92,7 +92,8 @@
     </div>
 
     <app-summary-table [selectedChips]="selectedChips" [bulkApproveHandler]="bulkApproveHandler.bind(this)"
-      [bulkDeleteHandler]="bulkDeleteHandler.bind(this)" [theme]="theme"></app-summary-table>
+      [bulkDeleteHandler]="bulkDeleteHandler.bind(this)" [bulkShareHandler]="bulkShareHandler.bind(this)"
+      [theme]="theme"></app-summary-table>
   </div>
 
   <div class="dis-large">
@@ -177,7 +178,7 @@
 
         <div class="mt-2">
           <app-summary-table [selectedChips]="selectedChips" [bulkApproveHandler]="bulkApproveHandler.bind(this)"
-            [bulkDeleteHandler]="bulkDeleteHandler.bind(this)" [theme]="theme">
+            [bulkDeleteHandler]="bulkDeleteHandler.bind(this)" [bulkShareHandler]="bulkShareHandler.bind(this)" [theme]="theme">
           </app-summary-table>
         </div>
       </div>

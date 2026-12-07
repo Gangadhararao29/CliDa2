@@ -1,15 +1,19 @@
-<form #formRef="ngForm" (ngSubmit)="onSubmit(formRef)" (keypress)="stopDefaultSubmit($event)" class="pt-2 pb-3">
+<form #formRef="ngForm" (ngSubmit)="onSubmit(formRef)" (keypress)="stopDefaultSubmit($event)" class="pt-2 pb-3"
+  [attr.data-bs-theme]="theme">
+
   <div class="rounded bgLight m-2 p-2">
+
     <div class="fw-bolder my-1 px-1">Enter payment details</div>
 
-    <div class="form-floating mb-2" [attr.data-bs-theme]="theme">
+    <div class="form-floating mb-2">
       <input type="date" class="form-control darkInput" id="closedOn" [ngModel]="today"
         (change)="calculateClosedDetails($event, data)" #closedOn="ngModel" name="closedOn" required
         [class.is-valid]="closedOn.valid" [class.is-invalid]="closedOn.invalid && formRef.submitted" />
       <label for="closedOn">On</label>
       <div id="closedOn" class="invalid-feedback">Please enter On-date.</div>
     </div>
-    <div class="form-floating" [attr.data-bs-theme]="theme">
+
+    <div class="form-floating">
       <input type="number" class="form-control darkInput" id="closedAmount" [ngModel]="
           (data?.principal + calculateInterest(data, today)).toFixed(2)
         " name="closedAmount" (input)="calculateClosedDetails($event, data, closedOn)" #closedAmount="ngModel" required
@@ -22,14 +26,18 @@
     </div>
 
     <div [hidden]="hideApprovedControls">
-      <ion-checkbox labelPlacement="end" id="updateComments" name="updateComments" [ngModel]="true" ngModel>Update
-        comments </ion-checkbox><br />
+      <ion-checkbox labelPlacement="end" id="updateComments" name="updateComments" [ngModel]="true" ngModel>
+        Update comments
+      </ion-checkbox><br />
       <ion-checkbox labelPlacement="end" id="closeCurrentRecord" name="closeCurrentRecord" [ngModel]="false"
         #closeCurrentRecord="ngModel">
-        Close current record</ion-checkbox><br />
-      <ion-checkbox labelPlacement="end" id="addNewRecord" name="addNewRecord" [ngModel]="false" ngModel
-        [disabled]="!closeCurrentRecord.value"><span style="white-space: normal">Add new record with remaining
-          balance</span></ion-checkbox>
+        Close current record
+      </ion-checkbox><br />
+      <ion-checkbox labelPlacement="end" id="addNewRecord" name="addNewRecord" [ngModel]="false" #addNewRecord="ngModel"
+        [disabled]="!closeCurrentRecord.value">
+        <span class="ion-text-wrap">Create new record for ₹ {{ isd.format(remainingBalance) }}</span>
+      </ion-checkbox>
+
     </div>
   </div>
 

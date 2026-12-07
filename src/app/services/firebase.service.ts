@@ -1,12 +1,11 @@
 import { Injectable } from '@angular/core';
+import { Auth, User } from '@angular/fire/auth';
 import {
-  Auth,
   onAuthStateChanged,
-  signInWithPopup,
   GoogleAuthProvider,
+  signInWithPopup,
   signOut,
-  User,
-} from '@angular/fire/auth';
+} from 'firebase/auth';
 import {
   Firestore,
   doc,
@@ -18,6 +17,7 @@ import { DataBaseService } from './data-base.service';
 import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { CommonService } from './common.service';
 import { LeaseService } from './lease.service';
+import { AnalyticsTrackingService } from '../analytics-tracking.service';
 
 export interface AutoBackupSettings {
   enabled: boolean;
@@ -29,6 +29,7 @@ export interface AutoBackupSettings {
 })
 export class FirebaseService {
   private currentUser: User | null = null;
+  private authUnsubscribe: (() => void) | null = null;
 
   constructor(
     private auth: Auth,
@@ -36,6 +37,7 @@ export class FirebaseService {
     private dataBaseService: DataBaseService,
     private commonService: CommonService,
     private leaseService: LeaseService,
+    private analyticsTrackingService: AnalyticsTrackingService,
   ) {}
 
   onAuthStateChanged(callback: (user: User | null) => void) {
@@ -45,11 +47,13 @@ export class FirebaseService {
   async signInWithGoogle(): Promise<User | null> {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(this.auth, provider);
+    this.analyticsTrackingService.trackUserLogin('Google');
     return result.user;
   }
 
   async signOutUser(): Promise<void> {
     await signOut(this.auth);
+    this.analyticsTrackingService.trackUserLogout();
   }
 
   async loadCloudData(uid: string): Promise<any> {
@@ -216,7 +220,12 @@ export class FirebaseService {
 
   initializeAutoBackup(): void {
     console.log('[FirebaseService] Initializing auto backup...');
-    onAuthStateChanged(this.auth, (user) => {
+    if (this.authUnsubscribe) {
+      this.authUnsubscribe();
+      this.authUnsubscribe = null;
+    }
+
+    this.authUnsubscribe = onAuthStateChanged(this.auth, (user) => {
       this.currentUser = user;
       if (!user) return;
 
@@ -233,6 +242,7 @@ export class FirebaseService {
   }
 
   private async runAutoBackup(): Promise<void> {
+    if (!this.currentUser) return;
     try {
       const payload = await this.getModifiedData(true, this.currentUser.uid);
       if (
@@ -240,17 +250,15 @@ export class FirebaseService {
         payload.updatedLeases.length == 0
       ) {
         console.log('[FirebaseService] No updates found');
-        LocalStorageUtils.setStringItem(
-          localStorConsts.lastAutoBackup,
-          new Date().toISOString(),
-        );
+        const nowStr = new Date().toISOString();
+        LocalStorageUtils.setStringItem(localStorConsts.lastAutoBackup, nowStr);
+        LocalStorageUtils.setStringItem(localStorConsts.lastCloudSync, nowStr);
         return;
       }
       await this.uploadToCloud(this.currentUser.uid, payload);
-      LocalStorageUtils.setStringItem(
-        localStorConsts.lastAutoBackup,
-        new Date().toISOString(),
-      );
+      const nowStr = new Date().toISOString();
+      LocalStorageUtils.setStringItem(localStorConsts.lastAutoBackup, nowStr);
+      LocalStorageUtils.setStringItem(localStorConsts.lastCloudSync, nowStr);
       console.log('[FirebaseService] Auto backup completed successfully');
     } catch (err) {
       console.error('[FirebaseService] Auto backup failed:', err);
