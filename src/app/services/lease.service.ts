@@ -26,11 +26,12 @@ export class LeaseService {
   async cleanLeaseClients() {
     try {
       const leases = await this.getLeaseClients();
-      leases.forEach(async (lease) => {
-        lease.closedTrans = lease.closedTrans.sort((a,b) => b.year - a.year);
-        lease.lastPaidYear = lease.closedTrans[0].year
+      for (const lease of leases) {
+        if (!lease?.closedTrans?.length) continue;
+        lease.closedTrans = lease.closedTrans.sort((a, b) => b.year - a.year);
+        lease.lastPaidYear = lease.closedTrans[0].year;
         await this.saveLeaseClients(lease);
-      });
+      }
     } catch (e) {
       console.error('Error cleaning lease clients:', e);
     }
@@ -80,10 +81,14 @@ export class LeaseService {
     return payload;
   }
 
-  async restoreFromCloud(cloudData: Array<any>) {
-    if (cloudData?.length == 0) return;
-    cloudData.forEach(async (record) => {
+  async restoreFromCloud(cloudData: Array<any>, replaceStatus = false) {
+    if (!Array.isArray(cloudData) || cloudData.length === 0) return;
+    if (replaceStatus) {
+      await this.db.collection(LEASE_COLLECTION).set(cloudData);
+      return;
+    }
+    for (const record of cloudData) {
       await this.saveLeaseClients(record);
-    });
+    }
   }
 }

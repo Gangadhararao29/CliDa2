@@ -33,7 +33,7 @@ export class ClientDataViewComponent implements OnInit {
   }
 
   calculateDateDifference(startDate, endDate) {
-    const {y, m ,d} = this.calculationService.calculateTimePeriod(
+    const { y, m, d } = this.calculationService.calculateTimePeriod(
       startDate,
       endDate
     );
@@ -49,7 +49,7 @@ export class ClientDataViewComponent implements OnInit {
   }
 
   calculateInterest(data, endDate) {
-    const intArr = this.calculationService.calculateTotalInterest(
+    return this.calculationService.getTotalInterestAmount(
       {
         principal: data.principal,
         rate: data.interest,
@@ -57,7 +57,6 @@ export class ClientDataViewComponent implements OnInit {
       },
       endDate
     );
-    return Math.round(intArr[0].intAmt * 100) / 100;
   }
 
   openCalculator(recordId) {

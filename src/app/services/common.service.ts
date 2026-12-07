@@ -11,9 +11,11 @@ import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
   providedIn: 'root',
 })
 export class CommonService {
-  today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
+  get today(): string {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
   pageRefreshEmitter = new Subject<any>();
   loadingInstance: HTMLIonLoadingElement | null = null;
 

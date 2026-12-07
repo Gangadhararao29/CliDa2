@@ -30,7 +30,7 @@ export class ApproveModalComponent implements OnInit {
     private modalController: ModalController,
     private dataBaseService: DataBaseService,
     private commonService: CommonService,
-    private calculationService: CalculationService
+    private calculationService: CalculationService,
   ) {}
 
   ngOnInit() {
@@ -62,10 +62,10 @@ export class ApproveModalComponent implements OnInit {
 
       if (!this.hideApprovedControls && formRef.value.updateComments) {
         const paymentDetails = `Paid ₹ ${this.isd.format(
-          formRef.value.closedAmount
+          formRef.value.closedAmount,
         )} on ${formRef.value.closedOn.split('-').reverse().join('/')}`;
         const balanceAmount = `Balance Amt: ₹ ${this.isd.format(
-          this.approvedAmount - +formRef.value.closedAmount
+          this.approvedAmount - +formRef.value.closedAmount,
         )}`;
         const newRecordAdded =
           formRef.value.addNewRecord && formRef.value.closeCurrentRecord
@@ -104,7 +104,9 @@ export class ApproveModalComponent implements OnInit {
       this.closingAmount = Number(event.target.value) || 0;
       this.approvedAmount =
         data.principal + this.calculateInterest(data, closedOn.value);
-      if (Math.round(this.closingAmount) !== Math.round(this.approvedAmount)) {
+
+      const diff = Math.abs(this.closingAmount - this.approvedAmount);
+      if (diff > 1) {
         this.hideApprovedControls = false;
       } else {
         this.hideApprovedControls = true;
@@ -113,15 +115,14 @@ export class ApproveModalComponent implements OnInit {
   }
 
   calculateInterest(data, endDate) {
-    const intArr = this.calculationService.calculateTotalInterest(
+    return this.calculationService.getTotalInterestAmount(
       {
         principal: data.principal,
         rate: data.interest,
         startDate: data.startDate,
       },
-      endDate
+      endDate,
     );
-    return Math.round(intArr[0].intAmt * 100) / 100;
   }
 
   stopDefaultSubmit(e) {

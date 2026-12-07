@@ -34,6 +34,7 @@ export class EditDetailsPage {
     second: 0,
   };
   sliderValue: number = 50; // percentage (0-100)
+  private commentHeightTimeout: any;
   constructor(
     private activatedRoute: ActivatedRoute,
     public alertController: AlertController,
@@ -44,25 +45,32 @@ export class EditDetailsPage {
 
   ionViewWillEnter() {
     this.theme = this.commonService.getTheme();
-    this.activatedRoute.params.subscribe((params) => {
-      this.clientKey = params.key;
-      this.clientRecordId = params.clientId;
-      this.dataBaseService.getClientByKey(params.key).then((record) => {
-        this.clientData = record;
-        this.clientName = record.name;
-        this.clientRecordIndex = record.data.findIndex(
-          (row) => row.id == params.clientId,
-        );
-        this.clientRecord = { ...this.clientData.data[this.clientRecordIndex] };
-        this.setCommentHeight();
-      });
+    const params = this.activatedRoute.snapshot.params;
+    this.clientKey = params.key;
+    this.clientRecordId = params.clientId;
+
+    this.dataBaseService.getClientByKey(params.key).then((record) => {
+      this.clientData = record;
+      this.clientName = record.name;
+      this.clientRecordIndex = record.data.findIndex(
+        (row) => row.id == params.clientId,
+      );
+      this.clientRecord = { ...this.clientData.data[this.clientRecordIndex] };
+      this.setCommentHeight();
     });
   }
 
   setCommentHeight() {
-    setTimeout(() => {
-      this.commentSection.nativeElement.style.height = `${this.commentSection.nativeElement.scrollHeight}px`;
+    clearTimeout(this.commentHeightTimeout);
+    this.commentHeightTimeout = setTimeout(() => {
+      if (this.commentSection?.nativeElement) {
+        this.commentSection.nativeElement.style.height = `${this.commentSection.nativeElement.scrollHeight}px`;
+      }
     });
+  }
+
+  ionViewWillLeave() {
+    clearTimeout(this.commentHeightTimeout);
   }
 
   getCommentHeight(event) {
@@ -257,19 +265,19 @@ export class EditDetailsPage {
       this.dataBaseService
         .handleRecordTransfer(payload, this.clientData)
         .then((res) => {
-          this.responseHandler(res.data);
+          this.responseHandler(res?.data ?? res);
         });
     } else {
       this.dataBaseService
         .saveClientRecord(payload, this.clientData)
         .then((res) => {
-          this.responseHandler(res.data);
+          this.responseHandler(res?.data ?? res);
         });
     }
   }
 
   responseHandler(records) {
-    if (records.data?.length) {
+    if (records?.data?.length) {
       setTimeout(() => {
         this.commonService.presentToast(
           'Your changes have been saved successfully.<br>Redirecting to the Client Details tab.',

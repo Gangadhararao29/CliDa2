@@ -5,9 +5,13 @@
     </ion-buttons>
     <ion-title>Console Logs</ion-title>
     <ion-buttons slot="end">
-      <ion-button color="danger" aria-label="Clear console logs" [disabled]="!logs.length"
+      <ion-button aria-label="Show or hide warnings" [title]="showWarnings ? 'Hide warnings' : 'Show warnings'"
+        [color]="showWarnings ? 'warning' : 'medium'" (click)="toggleWarnings()">
+        <ion-icon slot="icon-only" [name]="showWarnings ? 'warning' : 'warning-outline'" aria-hidden="true"></ion-icon>
+      </ion-button>
+      <ion-button color="danger" aria-label="Clear console logs" [disabled]="!logService.logs().length"
         (click)="logService.clear()">
-        <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+        <ion-icon slot="icon-only" name="trash-outline" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>

@@ -128,3 +128,11 @@ ion-fab {
   margin-bottom: 70px;
   margin-right: 10px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-ghost,
+  .swipe-icon,
+  .swipe-text {
+    animation: none;
+  }
+}

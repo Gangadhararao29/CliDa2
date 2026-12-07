@@ -65,17 +65,18 @@
   <!-- text-warning-emphasis => not working for light theme -->
   <div class="d-flex flex-column" style="line-height: 1.2;">
     <span class="fw-bold" style="font-size: 0.95em; color:#5c5131 ">
-      Interest calculated for 3 years only.
+      Compounded every 3 years
     </span>
     <span class="text-secondary" style="font-size: 0.9em;">
-      Use <b>Calculate</b> for details.
-    </span>
-  </div>
+      Use <b>Calculate</b> for more details
+      </span>
+    </div>
 
 </div>
 
 
-<div *ngIf="data?.comments" class="bgLight p-2 rounded m-2" style="border-left: 4px solid #ffc107;">
+
+<div *ngIf="data?.comments" class="bgLight p-2 rounded m-2 border-start border-4 border-warning">
   <small class="fw-bold d-block">💬 Comments</small>
   <small style="white-space: pre-line">{{data?.comments}}</small>
 </div>

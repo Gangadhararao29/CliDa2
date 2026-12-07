@@ -14,12 +14,13 @@ export class DatalistComponent {
   constructor(private calculationService: CalculationService) {}
 
   getColor(detail) {
+    if (detail?.closedOn) {
+      return 'success';
+    }
     const { tm } = this.calculationService.calculateTimePeriod(
       detail?.startDate
     );
-    if (detail?.closedOn) {
-      return 'success';
-    } else if (tm >= 30) {
+    if (tm >= 30) {
       return 'danger';
     } else if (tm >= 24) {
       return 'warning';
