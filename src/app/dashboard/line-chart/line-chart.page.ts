@@ -46,7 +46,8 @@ export class LineChartPage implements OnChanges {
       mode: 'index',
       intersect: false,
     },
-    aspectRatio: 1.2,
+    responsive: true,
+    maintainAspectRatio: false,
   };
 
   labels = [];

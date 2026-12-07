@@ -14,6 +14,8 @@ export class ConsoleLogService {
   private readonly maxEntries = 20;
   private logsSignal = signal<LogEntry[]>([]);
   readonly logs = this.logsSignal.asReadonly();
+  private pendingSignalTimer: ReturnType<typeof setTimeout> | null = null;
+  private isAdding = false;
 
   constructor() {
     this.interceptConsole();
@@ -30,15 +32,37 @@ export class ConsoleLogService {
   }
 
   add(entry: LogEntry) {
-    const current = this.loadFromStorage();
-    const updated = [...current, entry].slice(-this.maxEntries);
-    this.logsSignal.set(updated);
-    this.persistLogs(updated);
+    if (this.isAdding) return;
+
+    this.isAdding = true;
+    try {
+      const current = this.loadFromStorage();
+      const updated = [...current, entry].slice(-this.maxEntries);
+      this.persistLogs(updated);
+      // Defer signal writes so console/error hooks firing during template rendering never trigger NG0600.
+      this.scheduleSignalUpdate(updated);
+    } finally {
+      this.isAdding = false;
+    }
   }
 
   clear() {
+    if (this.pendingSignalTimer !== null) {
+      clearTimeout(this.pendingSignalTimer);
+      this.pendingSignalTimer = null;
+    }
     this.logsSignal.set([]);
     this.persistLogs([]);
+  }
+
+  private scheduleSignalUpdate(logs: LogEntry[]) {
+    if (this.pendingSignalTimer !== null) {
+      clearTimeout(this.pendingSignalTimer);
+    }
+    this.pendingSignalTimer = setTimeout(() => {
+      this.pendingSignalTimer = null;
+      this.logsSignal.set(logs);
+    }, 0);
   }
 
   private getDefaultLogs(): LogEntry[] {
@@ -86,26 +110,25 @@ export class ConsoleLogService {
 
     console.error = (...args: any[]) => {
       // console.log('from error console', args);
+      originalError.apply(console, args);
+
       this.add({
         timestamp: new Date(),
         level: 'error',
         message: args.map((a) => this.stringify(a)).join(' '),
         stack: args.map((a) => a?.stack).join(''),
       });
-
-      originalError.apply(console, args);
     };
 
     console.warn = (...args: any[]) => {
       // console.log('from warn console', args);
+      originalWarn.apply(console, args);
 
       this.add({
         timestamp: new Date(),
         level: 'warn',
         message: args.map((a) => this.stringify(a)).join('\n'),
       });
-
-      originalWarn.apply(console, args);
     };
   }
 
