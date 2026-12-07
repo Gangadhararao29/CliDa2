@@ -1,11 +1,4 @@
-export interface DeviceInfo {
-  deviceId: string;
-  os: string;
-  osVersion: string;
-  browser: string;
-  deviceType: 'mobile' | 'tablet' | 'desktop';
-  userAgent: string;
-}
+import { DeviceInfo } from '../models/device-info.model';
 
 export function getDeviceInfo(): DeviceInfo {
   const ua = navigator.userAgent;

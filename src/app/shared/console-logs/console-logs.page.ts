@@ -1,8 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import {
-  ConsoleLogService,
-  LogEntry,
-} from '../../services/console-log.service';
+import { ConsoleLogService } from '../../services/console-log.service';
+import { LogEntry } from '../../models/console-log.model';
 import { CommonService } from '../../services/common.service';
 
 @Component({

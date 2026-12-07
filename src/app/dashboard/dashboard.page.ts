@@ -12,12 +12,12 @@ import { LoggingService } from '../services/logging.service';
 import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { FirebaseService } from '../services/firebase.service';
 import { LeaseService } from '../services/lease.service';
-import { LeaseClient } from '../calculator2/models/leaseClient.model';
+import { LeaseClient } from '../models/lease-client.model';
+import { DashPref } from '../models/dashboard.model';
 import {
   CHART_GROUPS,
   CHART_TABS,
   CUSTOMIZE_SECTIONS,
-  DashPref,
   DEFAULT_DASH_PREF,
   OPERATION_BADGE_MAP,
 } from './dashboard.constants';
@@ -101,12 +101,7 @@ export class DashboardPage implements OnInit, OnDestroy {
       ...DEFAULT_DASH_PREF,
     };
 
-    clearTimeout(this.logLoadTimeout);
-    if (this.dashPref?.recTrans) {
-      this.logLoadTimeout = setTimeout(() => {
-        this.logData = this.loggingService.formatLogDataForUI();
-      }, 0);
-    }
+    this.logData = this.loggingService.formatLogDataForUI();
   }
 
   loadDashboardData() {
@@ -120,11 +115,9 @@ export class DashboardPage implements OnInit, OnDestroy {
       this.hideSkeletonText = true;
     });
 
-    if (this.dashPref?.leaseBoard) {
-      this.leaseService.getLeaseClients().then((leases) => {
-        this.leaseClients = leases;
-      });
-    }
+    this.leaseService.getLeaseClients().then((leases) => {
+      this.leaseClients = leases;
+    });
   }
 
   trackData(index, client) {
@@ -274,18 +267,7 @@ export class DashboardPage implements OnInit, OnDestroy {
 
   toggleDashPref(prop) {
     this.dashPref[prop] = !this.dashPref[prop];
-    if (this.dashPref[prop]) {
-      if (prop === 'recTrans') {
-        this.logData = this.loggingService.formatLogDataForUI();
-      } else if (prop === 'leaseBoard') {
-        this.leaseService.getLeaseClients().then((leases) => {
-          this.leaseClients = leases;
-        });
-      } else if (prop === 'graphs') {
-        this.visibleChartIndex = 0;
-        this.updateIcon();
-      }
-    }
+
     setTimeout(() => {
       this.toggleDashSection.el.scrollIntoView({
         inline: 'center',

@@ -1,11 +1,6 @@
 import { Injectable } from '@angular/core';
 import { LocalStorageUtils, localStorConsts } from '../shared/local-storage';
-
-export interface TransactionPreset {
-  principal: number;
-  interest: number;
-  label?: string;
-}
+import { TransactionPreset } from '../models/preset.model';
 
 @Injectable({
   providedIn: 'root',

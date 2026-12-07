@@ -4,10 +4,8 @@ import { AlertController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { read, utils, writeFileXLSX } from 'xlsx';
-import {
-  FirebaseService,
-  AutoBackupSettings,
-} from '../../services/firebase.service';
+import { FirebaseService } from '../../services/firebase.service';
+import { AutoBackupSettings } from '../../models/firebase.model';
 import { CommonService } from '../../services/common.service';
 import { DataBaseService } from '../../services/data-base.service';
 import { LeaseService } from '../../services/lease.service';

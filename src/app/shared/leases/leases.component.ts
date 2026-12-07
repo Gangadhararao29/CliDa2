@@ -5,7 +5,7 @@ import {
   CalculationResult,
   ClosedTransaction,
   LeaseClient,
-} from '../../calculator2/models/leaseClient.model';
+} from '../../models/lease-client.model';
 import { AlertController, IonItemSliding } from '@ionic/angular';
 import { CalculationService } from '../../services/calculation.service';
 import { ShareContentService } from '../../services/share-content.service';

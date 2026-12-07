@@ -2,8 +2,9 @@ import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { IonicModule } from '@ionic/angular';
 
-import { LeaseClient } from '../../calculator2/models/leaseClient.model';
-import { LeaseboardComponent, YearSummary } from './leaseboard.component';
+import { LeaseClient } from '../../models/lease-client.model';
+import { YearSummary } from '../../models/leaseboard.model';
+import { LeaseboardComponent } from './leaseboard.component';
 
 describe('LeaseboardComponent', () => {
   let component: LeaseboardComponent;

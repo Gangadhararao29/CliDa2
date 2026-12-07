@@ -12,6 +12,7 @@ import { DateYearPipe } from '../pipes/date-year.pipe';
 import { LeasesComponent } from './leases/leases.component';
 import { TipsCarouselComponent } from './tips-carousel/tips-carousel.component';
 import { NotificationsComponent } from './notifications/notifications.component';
+import { SearchPlaceholderHintsDirective } from './search-placeholder-hints.directive';
 
 @NgModule({
   declarations: [
@@ -24,6 +25,7 @@ import { NotificationsComponent } from './notifications/notifications.component'
     LeasesComponent,
     TipsCarouselComponent,
     NotificationsComponent,
+    SearchPlaceholderHintsDirective,
   ],
   exports: [
     IntroComponent,
@@ -35,6 +37,7 @@ import { NotificationsComponent } from './notifications/notifications.component'
     LeasesComponent,
     TipsCarouselComponent,
     NotificationsComponent,
+    SearchPlaceholderHintsDirective,
   ],
   imports: [CommonModule, RouterModule, IonicModule, FormsModule],
 })
