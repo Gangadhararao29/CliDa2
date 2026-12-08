@@ -1,4 +1,9 @@
-import { Injectable } from '@angular/core';
+import {
+  EnvironmentInjector,
+  Injectable,
+  Optional,
+  runInInjectionContext,
+} from '@angular/core';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 
 export type AnalyticsEventProperties = Record<string, string | number | boolean | undefined>;
@@ -7,7 +12,10 @@ export type AnalyticsEventProperties = Record<string, string | number | boolean 
   providedIn: 'root',
 })
 export class AnalyticsTrackingService {
-  constructor(private analytics: Analytics) {}
+  constructor(
+    private analytics: Analytics,
+    @Optional() private injector?: EnvironmentInjector,
+  ) {}
 
   trackAppOpen(): void {
     this.trackEvent('app_open', {
@@ -42,6 +50,13 @@ export class AnalyticsTrackingService {
 
     if (typeof (this.analytics as any).logEvent === 'function') {
       (this.analytics as any).logEvent(eventName, cleanProperties);
+      return;
+    }
+
+    if (this.injector) {
+      runInInjectionContext(this.injector, () => {
+        logEvent(this.analytics, eventName, cleanProperties);
+      });
       return;
     }
 

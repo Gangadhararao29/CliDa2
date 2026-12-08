@@ -1,6 +1,7 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, OnDestroy, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, IonRouterOutlet, Platform } from '@ionic/angular';
+import { Subscription } from 'rxjs';
 import { App } from '@capacitor/app';
 import { DataBaseService } from '../services/data-base.service';
 import { CommonService } from '../services/common.service';
@@ -13,7 +14,7 @@ import { LeasesComponent } from '../shared/leases/leases.component';
   styleUrls: ['./clients-list.page.scss'],
   standalone: false,
 })
-export class ClientsListPage {
+export class ClientsListPage implements OnDestroy {
   @ViewChild('searchbar') searchbar: any | undefined;
   @ViewChild('leaseCalculator') leaseCalculator: LeasesComponent;
 
@@ -26,6 +27,7 @@ export class ClientsListPage {
   isSearchVisible = false;
   hideSkeletonText: boolean = false;
   theme: string = '';
+  private backButtonSub: Subscription;
 
   constructor(
     private router: Router,
@@ -35,11 +37,18 @@ export class ClientsListPage {
     private dataBaseService: DataBaseService,
     private commonService: CommonService,
   ) {
-    this.platform.backButton.subscribeWithPriority(-1, () => {
-      if (!this.routerOutlet.canGoBack()) {
-        this.backButtonAction();
-      }
-    });
+    this.backButtonSub = this.platform.backButton.subscribeWithPriority(
+      -1,
+      () => {
+        if (!this.routerOutlet.canGoBack()) {
+          this.backButtonAction();
+        }
+      },
+    );
+  }
+
+  ngOnDestroy() {
+    this.backButtonSub?.unsubscribe();
   }
 
   async backButtonAction() {
@@ -58,16 +67,16 @@ export class ClientsListPage {
   ionViewWillEnter() {
     this.hideSkeletonText = false;
     this.theme = this.commonService.getTheme();
-    this.getDisplayData();
     this.tabSection =
       LocalStorageUtils.getStringItem(localStorConsts.tabSection) || 'credits';
+    this.getDisplayData();
   }
 
   getDisplayData(event?: any) {
     this.dataBaseService.getAllClientsDataWithKeys().then((data: any[]) => {
       this.isDataEmpty = data.length == 0;
-      this.debitData = [];
-      this.creditData = [];
+      const nextDebitData: any[] = [];
+      const nextCreditData: any[] = [];
 
       data.forEach((client: any) => {
         const name = client.data.name;
@@ -82,12 +91,14 @@ export class ClientsListPage {
           }
         });
         if (tempDebitData.length) {
-          this.debitData.push({ key, data: { name, data: tempDebitData } });
+          nextDebitData.push({ key, data: { name, data: tempDebitData } });
         }
         if (tempCreditData.length) {
-          this.creditData.push({ key, data: { name, data: tempCreditData } });
+          nextCreditData.push({ key, data: { name, data: tempCreditData } });
         }
       });
+      this.debitData = nextDebitData;
+      this.creditData = nextCreditData;
       this.hideSkeletonText = true;
 
       if (event) {

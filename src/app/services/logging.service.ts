@@ -5,9 +5,11 @@ import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
   providedIn: 'root',
 })
 export class LoggingService {
-  today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
+  get today(): string {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
 
   addOperationLog(operation, oldData, newData, index = null) {
     this.markAsModified();
@@ -62,7 +64,7 @@ export class LoggingService {
     LocalStorageUtils.setItem(localStorConsts.logs, logData);
   }
 
-  private markAsModified() {
+  markAsModified() {
     LocalStorageUtils.setStringItem(
       localStorConsts.lastDataModified,
       new Date().toISOString(),
@@ -70,8 +72,9 @@ export class LoggingService {
   }
 
   formatLogDataForUI() {
-    const rawLogData = LocalStorageUtils.getItem(localStorConsts.logs)
-      ? LocalStorageUtils.getItem(localStorConsts.logs).reverse()
+    const storedLogs = LocalStorageUtils.getItem(localStorConsts.logs);
+    const rawLogData = Array.isArray(storedLogs)
+      ? [...storedLogs].reverse()
       : [];
 
     return rawLogData.map((log) => {

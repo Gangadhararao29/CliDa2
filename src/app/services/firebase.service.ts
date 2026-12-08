@@ -1,4 +1,9 @@
-import { Injectable } from '@angular/core';
+import {
+  EnvironmentInjector,
+  Injectable,
+  Optional,
+  runInInjectionContext,
+} from '@angular/core';
 import { Auth, User } from '@angular/fire/auth';
 import {
   onAuthStateChanged,
@@ -18,11 +23,7 @@ import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { CommonService } from './common.service';
 import { LeaseService } from './lease.service';
 import { AnalyticsTrackingService } from '../analytics-tracking.service';
-
-export interface AutoBackupSettings {
-  enabled: boolean;
-  interval: number;
-}
+import { AutoBackupSettings } from '../models/firebase.model';
 
 @Injectable({
   providedIn: 'root',
@@ -38,7 +39,12 @@ export class FirebaseService {
     private commonService: CommonService,
     private leaseService: LeaseService,
     private analyticsTrackingService: AnalyticsTrackingService,
+    @Optional() private injector?: EnvironmentInjector,
   ) {}
+
+  private runInContext<T>(fn: () => T): T {
+    return this.injector ? runInInjectionContext(this.injector, fn) : fn();
+  }
 
   onAuthStateChanged(callback: (user: User | null) => void) {
     return onAuthStateChanged(this.auth, callback);
@@ -60,8 +66,8 @@ export class FirebaseService {
     const db = this.firestore;
 
     //profile section
-    const profileRef = doc(db, uid, 'profile');
-    const profileSnap = await getDoc(profileRef);
+    const profileRef = this.runInContext(() => doc(db, uid, 'profile'));
+    const profileSnap = await this.runInContext(() => getDoc(profileRef));
 
     let userPreferences = {};
     let logs = [];
@@ -75,8 +81,8 @@ export class FirebaseService {
     }
 
     //clients section
-    const clientsRef = doc(db, uid, 'clients');
-    const clientsSnap = await getDoc(clientsRef);
+    const clientsRef = this.runInContext(() => doc(db, uid, 'clients'));
+    const clientsSnap = await this.runInContext(() => getDoc(clientsRef));
 
     let clients: any[] = [];
 
@@ -88,8 +94,8 @@ export class FirebaseService {
     }
 
     //leases section
-    const leasesRef = doc(db, uid, 'leases');
-    const leasesSnap = await getDoc(leasesRef);
+    const leasesRef = this.runInContext(() => doc(db, uid, 'leases'));
+    const leasesSnap = await this.runInContext(() => getDoc(leasesRef));
 
     let leases: any[] = [];
 
@@ -109,10 +115,10 @@ export class FirebaseService {
 
   async uploadToCloud(uid: string, payload: any): Promise<void> {
     const db = this.firestore;
-    const batch = writeBatch(db);
+    const batch = this.runInContext(() => writeBatch(db));
 
     //profile section
-    const profileRef = doc(db, uid, 'profile');
+    const profileRef = this.runInContext(() => doc(db, uid, 'profile'));
 
     batch.set(
       profileRef,
@@ -126,7 +132,7 @@ export class FirebaseService {
 
     //clients section
     if (payload.updatedClients || payload.removedClients) {
-      const clientsRef = doc(db, uid, 'clients');
+      const clientsRef = this.runInContext(() => doc(db, uid, 'clients'));
       const clientUpdates: any = {};
 
       // updated clients
@@ -138,7 +144,7 @@ export class FirebaseService {
       // removed clients
       payload.removedClients.forEach((client) => {
         const clientId = client.name;
-        clientUpdates[clientId] = deleteField();
+        clientUpdates[clientId] = this.runInContext(() => deleteField());
       });
 
       batch.set(clientsRef, clientUpdates, { merge: true });
@@ -146,7 +152,7 @@ export class FirebaseService {
 
     //leases section
     if (payload.updatedLeases || payload.removedLeases) {
-      const leasesRef = doc(db, uid, 'leases');
+      const leasesRef = this.runInContext(() => doc(db, uid, 'leases'));
       const leaseUpdates: any = {};
 
       payload.updatedLeases.forEach((lease) => {
@@ -156,7 +162,7 @@ export class FirebaseService {
 
       payload.removedLeases.forEach((lease) => {
         const leaseId = lease.id.toString();
-        leaseUpdates[leaseId] = deleteField();
+        leaseUpdates[leaseId] = this.runInContext(() => deleteField());
       });
 
       batch.set(leasesRef, leaseUpdates, { merge: true });
@@ -246,8 +252,8 @@ export class FirebaseService {
     try {
       const payload = await this.getModifiedData(true, this.currentUser.uid);
       if (
-        payload.updatedClients.length == 0 &&
-        payload.updatedLeases.length == 0
+        payload.updatedClients.length === 0 &&
+        payload.updatedLeases.length === 0
       ) {
         console.log('[FirebaseService] No updates found');
         const nowStr = new Date().toISOString();
@@ -294,13 +300,11 @@ export class FirebaseService {
         const onlineLease = onlineLeases.find((l) => l.id == lease.id);
         if (!onlineLease) return true;
 
-        if (
-          lease.lastPaidYear == onlineLease.lastPaidYear &&
-          lease.endDate == onlineLease.endDate
-        )
-          return false;
+        let hasSamePaidYear =
+          lease.endDate === onlineLease.endDate &&
+          lease.lastPaidYear == onlineLease.lastPaidYear;
 
-        return true;
+        return !hasSamePaidYear;
       }),
     );
 

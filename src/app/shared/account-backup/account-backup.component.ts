@@ -1,13 +1,11 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnDestroy, OnInit, Input } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { read, utils, writeFileXLSX } from 'xlsx';
-import {
-  FirebaseService,
-  AutoBackupSettings,
-} from '../../services/firebase.service';
+import { FirebaseService } from '../../services/firebase.service';
+import { AutoBackupSettings } from '../../models/firebase.model';
 import { CommonService } from '../../services/common.service';
 import { DataBaseService } from '../../services/data-base.service';
 import { LeaseService } from '../../services/lease.service';
@@ -19,7 +17,7 @@ import { localStorConsts, LocalStorageUtils } from '../local-storage';
   styleUrls: ['./account-backup.component.scss'],
   standalone: false,
 })
-export class AccountBackupComponent implements OnInit {
+export class AccountBackupComponent implements OnInit, OnDestroy {
   @Input() theme: string;
   @Input() hideHelp: boolean = false;
 
@@ -33,6 +31,7 @@ export class AccountBackupComponent implements OnInit {
   inputClientData: any;
   isHelpPopoverOpen = false;
   popoverEvent: any = null;
+  private authUnsubscribe: (() => void) | null = null;
 
   constructor(
     public alertController: AlertController,
@@ -46,7 +45,7 @@ export class AccountBackupComponent implements OnInit {
   ngOnInit() {
     this.isWebVersion = Capacitor.getPlatform() !== 'web' ? false : true;
     if (this.isWebVersion) {
-      this.firebaseService.onAuthStateChanged((user) => {
+      this.authUnsubscribe = this.firebaseService.onAuthStateChanged((user) => {
         this.user = user ?? null;
         this.loadingData = false;
       });
@@ -58,6 +57,11 @@ export class AccountBackupComponent implements OnInit {
     const backupSettings = this.firebaseService.getAutoBackupSettings();
     this.autoBackupEnabled = backupSettings.enabled;
     this.backupInterval = `${backupSettings.interval}`;
+  }
+
+  ngOnDestroy() {
+    this.authUnsubscribe?.();
+    this.authUnsubscribe = null;
   }
 
   async signInWithGoogle() {
@@ -173,7 +177,10 @@ export class AccountBackupComponent implements OnInit {
     }
 
     if (clientsData?.leases?.length) {
-      await this.leaseService.restoreFromCloud(clientsData.leases);
+      await this.leaseService.restoreFromCloud(
+        clientsData.leases,
+        replaceStatus,
+      );
     }
 
     if (clientsData?.clients?.length) {
@@ -240,12 +247,15 @@ export class AccountBackupComponent implements OnInit {
   }
 
   importData(target) {
+    const file = target?.files?.item?.(0) || target?.files?.[0];
+    if (!file) return;
+
     if (this.fileType === 'excel') {
       this.excelImport(target);
     } else {
       const fileReader = new FileReader();
-      fileReader.readAsText(target.files.item(0));
-      fileReader.onload = (e) => {
+      fileReader.readAsText(file);
+      fileReader.onload = () => {
         try {
           this.importDataAlert(JSON.parse(fileReader.result.toString()));
         } catch (err) {
@@ -317,25 +327,39 @@ export class AccountBackupComponent implements OnInit {
   }
 
   async excelImport(target) {
-    const wb = read(await target.files[0].arrayBuffer());
-    const data = utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-    const clientsData = [];
-    let id = Date.now();
-    data.forEach((record: any) => {
-      record.id = id++;
-      const clientIndex = clientsData.findIndex(
-        (client) => client.name === record.name,
-      );
-      if (clientIndex > -1) {
-        delete record.name;
-        clientsData[clientIndex].data.push(record);
-      } else {
-        const newClient = record.name;
-        delete record.name;
-        clientsData.push({ name: newClient, data: [record] });
-      }
-    });
-    this.dataBaseService.saveBulkClients(clientsData, true).then(() => {
+    const file = target?.files?.[0];
+    if (!file) return;
+
+    try {
+      await this.commonService.presentLoading('Importing Excel data...');
+      const wb = read(await file.arrayBuffer());
+      const data = utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      const clientsData = [];
+      let id = Date.now();
+      data.forEach((record: any) => {
+        if (!record?.name) return;
+        const formattedName = this.commonService.formatToTitleCase(
+          String(record.name),
+        );
+        const cleanRecord = { ...record, id: id++ };
+        delete cleanRecord.name;
+
+        const clientIndex = clientsData.findIndex(
+          (client) => client.name === formattedName,
+        );
+        if (clientIndex > -1) {
+          clientsData[clientIndex].data.push(cleanRecord);
+        } else {
+          clientsData.push({
+            name: formattedName,
+            data: [cleanRecord],
+            lastModifiedOn: Date.now(),
+          });
+        }
+      });
+
+      await this.dataBaseService.saveBulkClients(clientsData, true);
+      await this.commonService.dismissLoading();
       setTimeout(() => {
         this.inputClientData = '';
         this.commonService.presentToast(
@@ -343,7 +367,15 @@ export class AccountBackupComponent implements OnInit {
         );
         this.router.navigate(['clients-list']);
       }, 1000);
-    });
+    } catch (err) {
+      await this.commonService.dismissLoading();
+      this.inputClientData = '';
+      this.commonService.presentToast(
+        'Failed to import Excel file: ' + err,
+        'failedToastClass',
+        'alert-outline',
+      );
+    }
   }
 
   get lastCloudSync(): string | null {

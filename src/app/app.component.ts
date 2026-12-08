@@ -1,4 +1,5 @@
 import { Component, OnInit, Renderer2 } from '@angular/core';
+import { AlertController } from '@ionic/angular';
 import { NotificationService } from './services/notification.service';
 import { FirebaseService } from './services/firebase.service';
 import { LocalStorageUtils, localStorConsts } from './shared/local-storage';
@@ -16,6 +17,7 @@ import { AnalyticsTrackingService } from './analytics-tracking.service';
 export class AppComponent implements OnInit {
   constructor(
     private renderer: Renderer2,
+    private alertController: AlertController,
     private notificationService: NotificationService,
     private firebaseService: FirebaseService,
     private swUpdate: SwUpdate,
@@ -71,12 +73,27 @@ export class AppComponent implements OnInit {
     setTimeout(() => this.swUpdate.checkForUpdate(), 100);
   }
 
-  private showUpdateAlert() {
-    let userMessage =
-      'New update is available. Do you want to reload to get the latest updates and improvements?';
-
-    if (confirm(userMessage)) {
-      document.location.reload();
-    }
+  private async showUpdateAlert() {
+    const alert = await this.alertController.create({
+      header: 'Update available',
+      message:
+        'New update is available. Do you want to reload to get the latest updates and improvements?',
+      cssClass: 'alertStyle',
+      backdropDismiss: false,
+      buttons: [
+        {
+          text: 'Reload',
+          cssClass: 'bg-primary',
+          handler: () => {
+            document.location.reload();
+          },
+        },
+        {
+          text: 'Later',
+          role: 'cancel',
+        },
+      ],
+    });
+    await alert.present();
   }
 }

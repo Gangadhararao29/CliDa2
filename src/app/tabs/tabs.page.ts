@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { NotificationService } from '../services/notification.service';
 
 @Component({
@@ -7,13 +8,22 @@ import { NotificationService } from '../services/notification.service';
   styleUrls: ['tabs.page.scss'],
   standalone: false,
 })
-export class TabsPage {
+export class TabsPage implements OnInit, OnDestroy {
   selectedTab = 'clients-list';
+  unreadCount = 0;
+  private unreadSub?: Subscription;
 
   constructor(public notificationService: NotificationService) {}
 
-  get unreadCount() {
-    const settings = this.notificationService.getSettings();
-    return settings.enabled ? this.notificationService.getUnreadCount() : 0;
+  ngOnInit() {
+    this.unreadSub = this.notificationService.unreadCount$.subscribe(
+      (count: number) => {
+        this.unreadCount = count;
+      },
+    );
+  }
+
+  ngOnDestroy() {
+    this.unreadSub?.unsubscribe();
   }
 }

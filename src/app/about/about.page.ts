@@ -7,7 +7,8 @@ import { CommonService } from '../services/common.service';
 import { DataBaseService } from '../services/data-base.service';
 import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
 import { LeaseService } from '../services/lease.service';
-import { getDeviceInfo, DeviceInfo } from '../shared/device-info.util';
+import { getDeviceInfo } from '../shared/device-info.util';
+import { DeviceInfo } from '../models/device-info.model';
 
 @Component({
   selector: 'app-about',
@@ -54,11 +55,22 @@ export class AboutPage {
     });
     this.httpClient
       .get('https://api.github.com/repos/gangadhararao29/clida2/releases')
-      .subscribe((res: Array<any>) => {
-        this.gitHubResponse = res;
-        this.latestVersion = this.gitHubResponse[0].tag_name.slice(1);
-        // this.updateUpdateAvailability();
-        this.isModalOpen = true;
+      .subscribe({
+        next: (res: Array<any>) => {
+          this.gitHubResponse = res || [];
+          if (this.gitHubResponse[0]?.tag_name) {
+            this.latestVersion = this.gitHubResponse[0].tag_name.slice(1);
+          }
+          // this.updateUpdateAvailability();
+          this.isModalOpen = true;
+        },
+        error: () => {
+          this.commonService.presentToast(
+            'Unable to fetch release notes right now.',
+            'failedToastClass',
+            'alert-outline',
+          );
+        },
       });
   }
 
@@ -163,16 +175,19 @@ export class AboutPage {
       });
 
       if (event.target.value === 'name') {
-        clients.sort((a, b) => (a.name < b.name ? -1 : +1));
+        clients.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
       } else if (event.target.value === 'year') {
         clients.sort((a, b) => {
-          let keyA = new Date(a.data[0].startDate);
-          let keyB = new Date(b.data[0].startDate);
-          if (!(a.data[0].closedOn && b.data[0].closedOn)) {
-            if (a.data[0].closedOn) keyA = new Date();
-            if (b.data[0].closedOn) keyB = new Date();
+          const aFirst = a.data?.[0];
+          const bFirst = b.data?.[0];
+          if (!aFirst || !bFirst) return 0;
+          let keyA = new Date(aFirst.startDate);
+          let keyB = new Date(bFirst.startDate);
+          if (!(aFirst.closedOn && bFirst.closedOn)) {
+            if (aFirst.closedOn) keyA = new Date();
+            if (bFirst.closedOn) keyB = new Date();
           }
-          return keyA < keyB ? -1 : +1;
+          return keyA.getTime() - keyB.getTime();
         });
       }
 
@@ -221,6 +236,6 @@ export class AboutPage {
 
   ionViewWillLeave() {
     this.isModalOpen = false;
-    this.modal1.dismiss();
+    this.modal1?.dismiss();
   }
 }

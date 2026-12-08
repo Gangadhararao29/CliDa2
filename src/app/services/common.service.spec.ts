@@ -13,4 +13,48 @@ describe('CommonService', () => {
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
+
+  describe('formatToTitleCase', () => {
+    it('trims whitespace and normalizes each name part', () => {
+      expect(service.formatToTitleCase('  aLICE mCDONALD  ')).toBe(
+        'Alice Mcdonald',
+      );
+    });
+  });
+
+  describe('formatCurrency', () => {
+    it('formats values using Indian digit grouping and two decimal places', () => {
+      expect(service.formatCurrency(1234567.256)).toBe('₹ 12,34,567.26');
+    });
+
+    it('returns an empty string for missing or non-numeric values', () => {
+      expect(service.formatCurrency(null)).toBe('');
+      expect(service.formatCurrency(undefined)).toBe('');
+      expect(service.formatCurrency(Number.NaN)).toBe('');
+      expect(service.formatCurrency('not a number' as any)).toBe('');
+    });
+
+    it('keeps the legacy currency formatter aligned with the canonical method', () => {
+      expect(service.currencyFormatter(1250)).toBe(service.formatCurrency(1250));
+    });
+  });
+
+  describe('replaceUndefinedWithNull', () => {
+    it('replaces top-level undefined values without changing other values', () => {
+      const value = {
+        missing: undefined,
+        present: 0,
+        nested: { missing: undefined },
+      };
+
+      const result = service.replaceUndefinedWithNull(value);
+
+      expect(result).toBe(value);
+      expect(result).toEqual({
+        missing: null,
+        present: 0,
+        nested: { missing: undefined },
+      });
+    });
+  });
 });

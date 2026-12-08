@@ -4,9 +4,11 @@ import { Injectable } from '@angular/core';
   providedIn: 'root',
 })
 export class CalculationService {
-  today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
+  get today(): string {
+    return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
 
   constructor() {}
 
@@ -41,27 +43,45 @@ export class CalculationService {
 
   calculateTotalInterest(data, endDate = this.today, ci = 3) {
     let { tm } = this.calculateTimePeriod(data.startDate, endDate);
+    if (Number.isNaN(tm)) {
+      return [
+        {
+          start: 0,
+          end: 0,
+          principal: data.principal,
+          intAmt: 0,
+        },
+      ];
+    }
+
+    let runningPrincipal = data.principal;
     let start = 0;
     const resultArray = [];
     while (tm > ci * 12) {
       tm -= ci * 12;
-      const intAmt = data.principal * data.rate * 0.12 * ci;
+      const intAmt = runningPrincipal * data.rate * 0.12 * ci;
       resultArray.push({
         start,
         end: start + ci,
-        principal: data.principal,
+        principal: runningPrincipal,
         intAmt,
       });
-      data.principal += intAmt;
+      runningPrincipal += intAmt;
       start += ci;
     }
-    const remInt = (data.principal * data.rate * tm) / 100.0;
+    const remInt = (runningPrincipal * data.rate * tm) / 100.0;
     resultArray.push({
       start,
-      end: (start + tm / 12.0).toFixed(2),
-      principal: data.principal,
+      end: Number((start + tm / 12.0).toFixed(2)),
+      principal: runningPrincipal,
       intAmt: remInt,
     });
     return resultArray;
+  }
+
+  getTotalInterestAmount(data, endDate = this.today, ci = 3): number {
+    const intArr = this.calculateTotalInterest(data, endDate, ci);
+    const total = intArr.reduce((sum, slice) => sum + (slice.intAmt || 0), 0);
+    return Math.round(total * 100) / 100;
   }
 }

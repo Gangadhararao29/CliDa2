@@ -23,6 +23,7 @@
     <ion-buttons slot="primary">
       <ion-button
         [hidden]="isDataEmpty || isLeases"
+        aria-label="Toggle search"
         (click)="toggleSearch()"
         data-bs-toggle="collapse"
         data-bs-target="#collapseExample"
@@ -31,6 +32,7 @@
           name="search"
           slot="icon-only"
           [color]="isSearchVisible ? 'primary' : ''"
+          aria-hidden="true"
         ></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -41,7 +43,7 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
+<ion-content [attr.data-bs-theme]="theme">
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
@@ -52,22 +54,26 @@
         #searchbar
         animated="true"
         color="light"
-        placeholder="Search: client, amount, rate, year"
+        placeholder="Search by client name..."
+        appSearchPlaceholderHints
         [(ngModel)]="clientSearchValue"
         enterkeyhint="search"
         show-clear-button="focus"
       ></ion-searchbar>
       <ion-button color="light" routerLink="adv-search" class="me-2">
-        <ion-icon name="funnel-outline" slot="icon-only"></ion-icon>
+        <ion-icon
+          name="funnel-outline"
+          slot="icon-only"
+          aria-hidden="true"
+        ></ion-icon>
       </ion-button>
     </div>
   </div>
 
-  @let isTabDataAvailable = !isLeases && ((isCredits && creditData.length == 0)
+  @let isTabDataAvailable = hideSkeletonText && !isLeases && ((isCredits && creditData.length == 0)
   || (isDebits && debitData.length == 0)); @if(isTabDataAvailable) {
   <div
-    class="d-flex flex-column align-items-center justify-content-center h-100 text-muted text-center px-4"
-    [attr.data-bs-theme]="theme"
+    class="d-flex flex-column align-items-center justify-content-center h-100 text-body-secondary text-center px-4"
   >
     <ion-icon
       name="server-outline"
@@ -95,8 +101,7 @@
 
   <ng-template #noRecordsTpl>
     <div
-      class="text-center text-muted px-3 py-2"
-      [attr.data-bs-theme]="theme"
+      class="text-center text-body-secondary px-3 py-2"
       role="status"
     >
       <ion-icon
@@ -126,14 +131,14 @@
 
   @if(!isLeases) {
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button color="danger" routerLink="add-client">
-      <ion-icon name="add" size="large"></ion-icon>
+    <ion-fab-button color="danger" routerLink="add-client" aria-label="Add new client">
+      <ion-icon name="add" size="large" aria-hidden="true"></ion-icon>
     </ion-fab-button>
   </ion-fab>
   } @else {
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button color="danger" (click)="initNewLease()">
-      <ion-icon name="add" size="large"></ion-icon>
+    <ion-fab-button color="danger" (click)="initNewLease()" aria-label="Add new lease">
+      <ion-icon name="add" size="large" aria-hidden="true"></ion-icon>
     </ion-fab-button>
   </ion-fab>
   }

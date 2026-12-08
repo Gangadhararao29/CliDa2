@@ -1,22 +1,7 @@
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonService } from '../../services/common.service';
-import { LeaseClient } from '../../calculator2/models/leaseClient.model'; // Adjust path if needed
-
-export interface PendingClient {
-  name: string;
-  acres: number;
-  expectedAmount: number;
-}
-
-export interface YearSummary {
-  year: number;
-  totalAcres: number;
-  receivedAmount: number;
-  expectedAmount: number;
-  // pendingAmount: number;
-  pendingClients: PendingClient[];
-  totalClients: number;
-}
+import { LeaseClient } from '../../models/lease-client.model';
+import { PendingClient, YearSummary } from '../../models/leaseboard.model';
 
 @Component({
   selector: 'app-leaseboard',
@@ -113,5 +98,20 @@ export class LeaseboardComponent implements OnChanges {
 
   currencyFormatter(value: number) {
     return this.commonService.formatCurrency(value);
+  }
+
+  getPendingAmount(summary: YearSummary): number {
+    return Math.max(0, summary.expectedAmount - summary.receivedAmount);
+  }
+
+  getProgressRatio(summary: YearSummary): number {
+    if (!summary.expectedAmount || summary.expectedAmount <= 0) {
+      return 0;
+    }
+    return Math.min(1, Math.max(0, summary.receivedAmount / summary.expectedAmount));
+  }
+
+  getProgressPercent(summary: YearSummary): number {
+    return Math.round(this.getProgressRatio(summary) * 100);
   }
 }

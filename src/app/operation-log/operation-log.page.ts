@@ -22,24 +22,21 @@ export class OperationLogPage {
   ionViewWillEnter() {
     const logs = LocalStorageUtils.getItem(localStorConsts.logs);
     this.theme = this.commonService.getTheme();
-    this.logData = logs ? logs.reverse() : [];
-    let index = -1;
+    this.logData = Array.isArray(logs) ? [...logs].reverse() : [];
 
-    this.logDataGroup = [];
-
+    const groupsMap = new Map<string, { modifiedOn: string; logs: any[] }>();
     this.logData.forEach((log) => {
-      index = this.logDataGroup.findIndex(
-        (logGroup) => logGroup.modifiedOn === log.modifiedOn,
-      );
-
-      if (index === -1) {
+      let group = groupsMap.get(log.modifiedOn);
+      if (!group) {
         this.expandedGroups[log.modifiedOn] =
           this.expandedGroups[log.modifiedOn] || false;
-        this.logDataGroup.push({ modifiedOn: log.modifiedOn, logs: [log] });
-      } else {
-        this.logDataGroup[index].logs.push(log);
+        group = { modifiedOn: log.modifiedOn, logs: [] };
+        groupsMap.set(log.modifiedOn, group);
       }
+      group.logs.push(log);
     });
+
+    this.logDataGroup = Array.from(groupsMap.values());
   }
 
   async showClearLogsAlert() {
@@ -56,6 +53,8 @@ export class OperationLogPage {
           cssClass: 'bg-danger',
           handler: () => {
             this.logData = [];
+            this.logDataGroup = [];
+            this.expandedGroups = {};
             LocalStorageUtils.removeItem(localStorConsts.logs);
             this.commonService.presentToast('Logs cleared successfully');
           },

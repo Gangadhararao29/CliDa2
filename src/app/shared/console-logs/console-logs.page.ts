@@ -1,8 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import {
-  ConsoleLogService,
-  LogEntry,
-} from '../../services/console-log.service';
+import { ConsoleLogService } from '../../services/console-log.service';
+import { LogEntry } from '../../models/console-log.model';
 import { CommonService } from '../../services/common.service';
 
 @Component({
@@ -14,6 +12,7 @@ import { CommonService } from '../../services/common.service';
 export class ConsoleLogsPage implements OnInit {
   open = false;
   theme: string;
+  showWarnings = true;
   expandedLogs = new Set<number>();
 
   constructor(
@@ -39,7 +38,15 @@ export class ConsoleLogsPage implements OnInit {
   }
 
   get logs(): LogEntry[] {
-    return [...this.logService.logs()].reverse();
+    const entries = [...this.logService.logs()].reverse();
+    return this.showWarnings
+      ? entries
+      : entries.filter((log) => log.level !== 'warn');
+  }
+
+  toggleWarnings() {
+    this.showWarnings = !this.showWarnings;
+    this.expandedLogs.clear();
   }
 
   isNewDateGroup(log: LogEntry, index: number): boolean {

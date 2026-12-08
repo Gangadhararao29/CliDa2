@@ -125,21 +125,20 @@ export class AdvSearchPage implements OnInit {
   }
 
   filterDataModel(paramsModel) {
+    const min = Number(paramsModel.filter.min) || 0;
+    const max = Number(paramsModel.filter.max) || 0;
+    const hasMax = max > 0;
+    const isPrincipalFilter = paramsModel.filter.by === 'principal';
+
     this.displayData = this.displayData.filter((ele) => {
       ele.data.data = ele.data.data.filter((rec) => {
+        if (isPrincipalFilter) {
+          const absPrincipal = Math.abs(Number(rec.principal) || 0);
+          return absPrincipal >= min && (!hasMax || absPrincipal <= max);
+        }
         const timePeriod =
           this.calculationService.calculateTimePeriod(rec.startDate).tm / 12.0;
-        if (paramsModel.filter.by === 'principal') {
-          return (
-            rec.principal >= paramsModel.filter.min &&
-            rec.principal <= paramsModel.filter.max
-          );
-        } else {
-          return (
-            timePeriod >= paramsModel.filter.min &&
-            timePeriod <= paramsModel.filter.max
-          );
-        }
+        return timePeriod >= min && (!hasMax || timePeriod <= max);
       });
       return ele.data.data.length > 0;
     });
@@ -159,8 +158,11 @@ export class AdvSearchPage implements OnInit {
       });
 
       this.displayData.sort((a, b) => {
-        const keyA = new Date(a.data.data[0].startDate);
-        const keyB = new Date(b.data.data[0].startDate);
+        const aStart = a.data?.data?.[0]?.startDate;
+        const bStart = b.data?.data?.[0]?.startDate;
+        if (!aStart || !bStart) return 0;
+        const keyA = new Date(aStart);
+        const keyB = new Date(bStart);
         return (
           (paramsModel.sort.order === 'asc' ? -1 : 1) *
           (keyA.getTime() - keyB.getTime())

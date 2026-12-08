@@ -9,9 +9,9 @@ import { AlertController } from '@ionic/angular';
 })
 export class SummaryTableComponent {
   @Input() selectedChips: any;
-  @Input() bulkApproveHandler: () => {};
-  @Input() bulkDeleteHandler: () => {};
-  @Input() bulkShareHandler: () => {};
+  @Input() bulkApproveHandler: () => void;
+  @Input() bulkDeleteHandler: () => void;
+  @Input() bulkShareHandler: () => void;
   @Input() theme: string;
   isd = Intl.NumberFormat('en-IN');
 
