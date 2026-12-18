@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">CliDa</string>
-    <string name="title_activity_main">CliDa</string>
-    <string name="package_name">clida3.web.app</string>
-    <string name="custom_url_scheme">clida3.web.app</string>
-</resources>
