@@ -1,137 +1,110 @@
-# CliDa2
+# CliDa
 
-**CliDa – Manage your clients with ease**
+CliDa is an installable Progressive Web App (PWA) for managing client records, tracking credit and debit accounts, managing leases, and calculating interest.
 
-CliDa2 is a mobile application designed to help individuals and small businesses manage client information and track interest calculations in a simple, organized way. The app provides a clean interface with dedicated sections for client management, interest computation, and overall summaries.
+## App layout and features
 
-🔗 **Website link:** [CliDa3](https://clida3.web.app) 
+The app's bottom navigation has four tabs: **Home**, **Clients**, **Calculator**, and **Info**.
 
-## 🚀 Features
+### Home
 
-The application consists of **four main tabs**, each designed for a specific purpose:
+The dashboard brings together:
 
-### 1️⃣ ClientList
+- Summary statistics for principal, earnings, client count, and total amount
+- Four visualizations: a line chart, pie chart, interest distribution, and top clients
+- Top earners, upcoming records, recent activity, and outstanding balances
+- An introductory screen with sample data when no client records exist
+- A tips and updates carousel
 
-* Displays a list of all clients
-* Shows individual **principal amounts** for each client
-* Uses **color tags** based on time periods:
+### Clients
 
-  * 🔵 **Blue** → 1 year
-  * 🟡 **Yellow** → 2 years
-  * 🔴 **Red** → 2.5 years
+Manage three record types from the Clients tab:
 
-These visual indicators help users quickly understand investment durations.
+- **Credits** and **Debits** — Browse records, search by client, use advanced search, and open client details to add or edit records
+- **Leases** — Browse and manage lease records
+- Add clients or leases from the list, and sort the main list by name or year from Info
 
----
+### Calculator
 
-### 2️⃣ Dashboard
+- **Interest Calculator** — Select a client record or enter principal, rate, and dates or a duration; set the compounding interval; review the period-by-period calculation and final amount; share results and revisit calculation history
+- **Lease Calculator** — Switch from the interest calculator to view and manage leases
 
-* Click the **magic wand icon** (top-right) to filter and sort data based on your preferences
+### Info
 
-This tab is divided into three sections:
+The Info tab contains account, data, and app settings:
 
-1. **Summary Section** – Displays total principal amount and total amount
-2. **Graph Section** – Line graph showing data year-wise
-3. **Insights Section** – Displays sorted values based on their respective types
+- **Local backup** — Export or import data as JSON or Excel (beta)
+- **Cloud backup** — Sign in with Google to back up and restore through Firebase; supports manual merge/overwrite and automatic backups
+- **Data maintenance** — Sort the client list, fix data errors, clean approved data, or factory reset the app
+- **App settings** — Choose light, dark, or automatic theme; view release notes, app logs, and console logs
+- **Help and alerts** — Notifications and searchable FAQs
 
----
+### PWA
 
-### 3️⃣ Calculator
+CliDa is an installable Progressive Web App. The production build includes the Angular service worker for cached assets and app updates.
 
-* Uses **simple interest** for the first 3 years
-* Applies **compound interest** for every 3 years *(only after the first 3 years)*
+## Technology
 
-This tab:
+- Angular 20 and Ionic 8
+- TypeScript, RxJS, and Bootstrap
+- Angular Service Worker
+- LocalBase for browser-side data
+- Firebase Authentication and Firestore for cloud backup and sync
+- Chart.js with `ng2-charts`
 
-* Calculates interest accurately
-* Generates the corresponding **Credit Slip**
-* Must be used when a client exceeds the **3-year time limit**
+## Development
 
----
+### Requirements
 
-### 4️⃣ Info
+- Node.js supported by Angular 20
+- npm
 
-* Backup data
-* Restore data into the app
-* Remove all stored data
-* Change application theme
-* Sort the main client list and manage app settings
+### Run locally
 
----
-
-
-## 🛠️ Tech Stack
-
-* Ionic / Angular
-* TypeScript
-* HTML & CSS
-* Firebase
-
----
-
-## 📦 Installation
-
-To run this project locally:
-
-```cmd
-# Clone the repository
+```sh
 git clone https://github.com/Gangadhararao29/CliDa2.git
-
-# Navigate into the project directory
 cd CliDa2
-
-# Install dependencies
 npm install
-
-# Run the app in the browser
-npm run start
+npm start
 ```
 
-You can also run it on an Android or iOS emulator using Ionic CLI.
+The development server is available at `http://localhost:4200`.
 
----
+### Build
 
-## ▶️ Usage
+```sh
+npm run build
+npm run build -- --configuration production
+```
 
-1. Launch the application
-2. Add clients using the **Add Client** tab / using **Try Sample Data** in the welcome screen
-3. Calculate interest using the **Calculator** tab
-4. View consolidated information in the **Dashboard** tab
+Build output is written to `www/`. The production build includes the PWA service worker.
 
----
+### Tests
 
-## 🤝 Contributing
+Run unit tests in watch mode:
 
-Contributions are welcome!
+```sh
+npm test
+```
 
-1. Fork the repository
-2. Create a new branch (`feature/your-feature-name`)
-3. Commit your changes
-4. Push to the branch
-5. Open a Pull Request
+Run the CI test configuration with Chrome or Chromium:
 
----
+```sh
+npm test -- --configuration ci --browsers=ChromeHeadless
+```
 
-## 📄 License
+### Deploy
 
-This project is licensed under the MIT License. See the `LICENSE` file for details.
+```sh
+npm run deploy
+```
 
----
+This builds the production app and deploys it to Firebase Hosting. Firebase CLI authentication and access to the configured Firebase project are required.
 
-## 📬 Contact
+## Repository layout
 
-For questions, suggestions, or issues, feel free to open an issue in the repository or reach out via GitHub.
-
----
-
-## 🖼 Screenshots
-<div style="display:flex">
-<img src="https://user-images.githubusercontent.com/81372414/201507102-f40e9ab2-e88d-4b20-9c68-ab4383d4cc3e.png">
-<img src="https://user-images.githubusercontent.com/81372414/201507265-af769dc5-95e1-40f7-8e5d-07d8d9958065.png">
-<img src="https://user-images.githubusercontent.com/81372414/201507310-dbe2f64e-c6ce-4f66-84b5-5d475bb9f9bf.png">
-<img src="https://user-images.githubusercontent.com/81372414/201507423-e6e062f4-796d-4984-a854-cd614281a71f.png">
-<img src="https://user-images.githubusercontent.com/81372414/201507189-9eb659e6-a07b-4e04-a906-bdbca88d3c40.png">
-<img src="https://user-images.githubusercontent.com/81372414/201507216-283eef8d-6ab1-479f-9aa6-fc9c359196a7.png">
-</div>
-
-
+- `src/app/` — Application pages, components, and services
+- `src/assets/` — PWA icons and application assets
+- `src/manifest.webmanifest` — PWA name, display settings, and icons
+- `ngsw-config.json` — Service worker asset caching configuration
+- `firebase.json` — Firebase Hosting configuration
