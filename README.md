@@ -99,7 +99,11 @@ npm test -- --configuration ci --browsers=ChromeHeadless
 npm run deploy
 ```
 
-This builds the production app and deploys it to Firebase Hosting. Firebase CLI authentication and access to the configured Firebase project are required.
+This builds the production app and deploys only Firebase Hosting (not Firestore rules) to the configured project. `npm run deploy:hosting` is an explicit alias for the same operation. Firebase CLI authentication and access to the project are required.
+
+Pushes to `master` also build and deploy Hosting through GitHub Actions. Configure the repository secret `FIREBASE_SERVICE_ACCOUNT` with a Google Cloud service account JSON key that has permission to deploy Firebase Hosting.
+
+Firestore security rules are currently managed in the Firebase Console and are not deployed by these commands or the GitHub Actions workflow.
 
 ## Repository layout
 

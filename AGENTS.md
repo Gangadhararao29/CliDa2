@@ -13,7 +13,8 @@ This repository is an Angular 20 + Ionic 8 + Capacitor 8 application for managin
 - Unit tests: `npm test` (Karma/Jasmine, Chrome, watch mode)
 - Headless tests: `npm test -- --configuration ci --browsers=ChromeHeadless` (requires Chrome/Chromium)
 - Lint: `npx ng lint` (there is no npm lint script)
-- Deploy: `npm run deploy` (production build followed by `firebase deploy`)
+- Deploy Hosting: `npm run deploy` or `npm run deploy:hosting` (production build followed by `firebase deploy --only hosting`)
+- Pushes to `master` deploy Hosting through GitHub Actions; configure the `FIREBASE_SERVICE_ACCOUNT` repository secret
 
 ## Project-specific quickstart
 
