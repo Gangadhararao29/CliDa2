@@ -145,6 +145,9 @@ export class EditDetailsPage {
   }
 
   async presentAlertConfirm(formRef) {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     const alert = await this.alertController.create({
       cssClass: 'alertStyle',
       header: 'Save changes?',
@@ -299,6 +302,9 @@ export class EditDetailsPage {
   }
 
   async resetFieldsConfirmPopup() {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     const alert = await this.alertController.create({
       cssClass: 'alertStyle',
       header: 'Reset closed details?',

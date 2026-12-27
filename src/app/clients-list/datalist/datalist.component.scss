@@ -1,18 +1,36 @@
-.listItem {
-  @media screen and (max-width: 747px) {
-    width: 96%;
-    margin: 2px 2%;
-  }
+.client-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 
-  @media screen and (min-width: 747px) {
-    width: 98%;
-    margin: 2px 1%;
-    max-width: 48%;
+  @media screen and (min-width: 768px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @media screen and (min-width: 1121px) {
-    width: 98%;
-    margin: 2px 1%;
-    max-width: 31%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.grid-full-span {
+  grid-column: 1 / -1;
+}
+
+.listItem {
+  --min-height: 52px;
+  --padding-start: 14px;
+  --padding-end: 12px;
+  --inner-padding-end: 0;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--app-border, transparent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.client-name {
+  min-width: 0;
+}
+
+.client-badges {
+  max-width: 52%;
 }

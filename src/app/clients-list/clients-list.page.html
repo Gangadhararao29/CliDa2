@@ -6,16 +6,19 @@
     <ion-title class="pad-xs-0">
       <ion-chip
         [ngClass]="{'tabActive': isCredits}"
+        [attr.aria-pressed]="isCredits"
         (click)="setListType('credits')"
         >Credits</ion-chip
       >
       <ion-chip
         [ngClass]="{'tabActive': isDebits}"
+        [attr.aria-pressed]="isDebits"
         (click)="setListType('debits')"
         >Debits</ion-chip
       >
       <ion-chip
         [ngClass]="{'tabActive': isLeases}"
+        [attr.aria-pressed]="isLeases"
         (click)="setListType('leases')"
         >Leases</ion-chip
       >
@@ -60,7 +63,7 @@
         enterkeyhint="search"
         show-clear-button="focus"
       ></ion-searchbar>
-      <ion-button color="light" routerLink="adv-search" class="me-2">
+      <ion-button color="light" routerLink="adv-search" class="me-2" aria-label="Advanced search and filters">
         <ion-icon
           name="funnel-outline"
           slot="icon-only"
@@ -72,18 +75,11 @@
 
   @let isTabDataAvailable = hideSkeletonText && !isLeases && ((isCredits && creditData.length == 0)
   || (isDebits && debitData.length == 0)); @if(isTabDataAvailable) {
-  <div
-    class="d-flex flex-column align-items-center justify-content-center h-100 text-body-secondary text-center px-4"
-  >
-    <ion-icon
-      name="server-outline"
-      class="mb-3"
-      style="font-size: 4rem"
-    ></ion-icon>
-
+  <div class="app-empty-state h-100" role="status">
+    <ion-icon name="server-outline" aria-hidden="true"></ion-icon>
+    <p class="fw-semibold mb-1">No records yet</p>
     <p class="mb-0 small">
-      No records found.<br />
-      Add your first client by tapping the <strong>+</strong> button <br />
+      Add your first client by tapping the <strong>+</strong> button<br />
       at the bottom-right corner.
     </p>
   </div>
@@ -115,7 +111,7 @@
       <div class="small text-start d-inline-block">
         <span class="d-block mb-1">You can also search by:</span>
         <ul class="list-unstyled mb-0 ps-3">
-          <li>Amount — e.g. <code>50K</code>, <code>100K</code></li>
+          <li>Amount — e.g. <code>~50K</code>, <code> >100K</code>, <code>150K</code></li>
           <li>Year — e.g. <code>2026</code></li>
           <li>Interest rate — e.g. <code>1.5</code></li>
         </ul>

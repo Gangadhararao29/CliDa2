@@ -113,8 +113,8 @@
     </ion-row>
     <ion-row>
       <ion-col>
-        <ion-button color="success" expand="block" [id]="'approveScreen'+index"
-          [disabled]="data?.closedOn">Approve</ion-button>
+        <ion-button color="success" expand="block" [disabled]="data?.closedOn"
+          (click)="modal.present()">Approve</ion-button>
       </ion-col>
       <ion-col>
         <ion-button color="danger" expand="block" (click)="deleteData(data?.id)">Delete</ion-button>
@@ -124,7 +124,7 @@
 </div>
 }
 
-<ion-modal #modal [trigger]="'approveScreen'+index" [initialBreakpoint]="1" [breakpoints]="[1]">
+<ion-modal #modal [initialBreakpoint]="1" [breakpoints]="[1]">
   <ng-template>
     <app-approve-modal [data]="data" [client]="client"></app-approve-modal>
   </ng-template>

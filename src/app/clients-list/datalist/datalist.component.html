@@ -1,22 +1,31 @@
-<div class="text-center mt-2">
-
+<div class="client-grid mt-2 px-2">
   @let filteredClients = (dataList | clientsSearch: clientSearchValue);
   @if (filteredClients.length > 0) {
   @for (client of filteredClients; track client.key) {
-  <ion-item color="light" class="rounded-2 listItem d-inline-block" [routerLink]="'client-details/' + client.key">
-    {{ client?.data.name }}
+  <ion-item
+    button
+    detail="false"
+    lines="none"
+    color="light"
+    class="listItem rounded-3"
+    [routerLink]="'client-details/' + client.key"
+  >
+    <ion-label class="client-name text-truncate fw-medium">
+      {{ client?.data.name }}
+    </ion-label>
 
-    <div class="ms-auto text-end mt-1">
+    <div slot="end" class="client-badges d-flex flex-wrap justify-content-end gap-1 ms-2">
       @for (clientDetail of client.data.data; track clientDetail.id ?? $index) {
-      <ion-badge [color]="getColor(clientDetail)" class="ms-1">
+      <ion-badge [color]="getColor(clientDetail)">
         {{ (clientDetail.principal / 1000).toFixed() + 'K' }}
       </ion-badge>
       }
     </div>
   </ion-item>
   }
-  } @else if(dataList.length > 0) {
-  <ng-content></ng-content>
+  } @else if (dataList.length > 0) {
+  <div class="grid-full-span">
+    <ng-content></ng-content>
+  </div>
   }
-
 </div>
