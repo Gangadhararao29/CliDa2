@@ -65,7 +65,7 @@ export class ClientDetailsPage {
     this.pageRefreshSub?.unsubscribe();
     this.pageRefreshSub = this.commonService.pageRefreshEmitter.subscribe(
       (newClient) => {
-        if (newClient) this.updateDependencies(newClient);
+        if (newClient?.data) this.updateDependencies(newClient);
       },
     );
   }

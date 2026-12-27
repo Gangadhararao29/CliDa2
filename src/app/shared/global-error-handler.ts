@@ -15,6 +15,6 @@ export class GlobalErrorHandler implements ErrorHandler {
       stack: error?.stack,
     });
 
-    console.error(error);
+    this.consoleLogService.logToNativeConsoleError(error);
   }
 }

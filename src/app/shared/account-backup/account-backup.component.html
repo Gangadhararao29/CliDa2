@@ -217,21 +217,20 @@
     (change)="importData($event.target)" [(ngModel)]="inputClientData" />
 
   <ng-template #manualBackupCard>
-    <ion-item color="light" class="px-0 rounded border-top border-bottom">
-      <ion-select interface="popover" label="Mode" placeholder="Merge" [(ngModel)]="cloudSyncType">
+    <ion-item color="light" class="border-top border-bottom">
+      <ion-label>
+        <span>Mode</span>
+        <p class="small mb-0" [class.text-danger]="cloudSyncType === 'hard'"
+          [class.text-body-secondary]="cloudSyncType !== 'hard'">
+          {{ cloudSyncType === 'hard' ? 'Replaces all existing data' : 'Keeps existing records' }}
+        </p>
+      </ion-label>
+      <ion-select slot="end" interface="popover" placeholder="Merge" [(ngModel)]="cloudSyncType"
+        aria-label="Backup mode">
         <ion-select-option value="soft">Merge</ion-select-option>
         <ion-select-option value="hard">Overwrite</ion-select-option>
       </ion-select>
     </ion-item>
-
-
-    <div class="small text-body-secondary mt-1 px-2">
-      @if (cloudSyncType === 'hard') {
-      <span class="text-danger fw-semibold">Overwrite:</span> replaces cloud or local data completely.
-      } @else {
-      Merge combines cloud and local records without deleting existing entries.
-      }
-    </div>
 
     <div class="d-flex gap-2 p-2">
       <ion-button class="flex-fill" (click)="uploadToCloud(cloudSyncType === 'soft')">

@@ -6,7 +6,7 @@ import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { environment } from '../environments/environment';
 import {
   provideAnalytics,
@@ -15,7 +15,10 @@ import {
   UserTrackingService,
 } from '@angular/fire/analytics';
 import { provideAuth, getAuth } from '@angular/fire/auth';
-import { provideFirestore, getFirestore } from '@angular/fire/firestore';
+import {
+  provideFirestore,
+  initializeFirestore,
+} from '@angular/fire/firestore';
 import { ServiceWorkerModule } from '@angular/service-worker';
 import localeEnIn from '@angular/common/locales/en-IN';
 import { registerLocaleData } from '@angular/common';
@@ -44,7 +47,11 @@ registerLocaleData(localeEnIn);
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAuth(() => getAuth()),
     provideAnalytics(() => getAnalytics()),
-    provideFirestore(() => getFirestore()),
+    provideFirestore(() =>
+      initializeFirestore(getApp(), {
+        ignoreUndefinedProperties: true,
+      }),
+    ),
   ],
   bootstrap: [AppComponent],
 })
