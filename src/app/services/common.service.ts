@@ -66,13 +66,34 @@ export class CommonService {
   }
 
   // Theme / local preferences
-  getTheme() {
-    let theme = LocalStorageUtils.getItem(localStorConsts.theme);
-    const preferColorMode = window.matchMedia('(prefers-color-scheme:dark)');
-    if (theme == null || theme == 'auto') {
+  getTheme(): 'light' | 'dark' {
+    let theme = LocalStorageUtils.getStringItem(localStorConsts.theme);
+    const preferColorMode = window.matchMedia('(prefers-color-scheme: dark)');
+    if (!theme || theme === 'auto') {
       theme = preferColorMode.matches ? 'dark' : 'light';
     }
-    return theme;
+    return theme === 'dark' ? 'dark' : 'light';
+  }
+
+  applyTheme(themePreference?: string | null): 'light' | 'dark' {
+    const pref =
+      themePreference ??
+      LocalStorageUtils.getStringItem(localStorConsts.theme) ??
+      'auto';
+
+    const resolvedTheme: 'light' | 'dark' =
+      pref === 'dark'
+        ? 'dark'
+        : pref === 'light'
+          ? 'light'
+          : window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+
+    document.body.classList.toggle('dark', resolvedTheme === 'dark');
+    document.documentElement.setAttribute('data-bs-theme', resolvedTheme);
+    document.documentElement.style.colorScheme = resolvedTheme;
+    return resolvedTheme;
   }
 
   getUserPreferences() {

@@ -12,7 +12,7 @@
     @if (presets.length > 0) {
     <div class="sticky-top">
       @for (present of presets; track $index) {
-      <ion-badge color="light" class="mx-1 mb-1 p-2" (click)="applyPreset(present)" style="cursor: pointer;">
+      <ion-badge color="light" class="mx-1 mb-1 px-2 py-2" role="button" tabindex="0" (click)="applyPreset(present)" style="cursor: pointer;">
         {{ formatPresetLabel(present) }}
       </ion-badge>
       }
@@ -66,7 +66,7 @@
       <div class="row g-1 mb-2">
         <div class="col-6">
           <div class="form-floating">
-            <input type="number" class="form-control" [id]="'principal_' + $index" placeholder="100000"
+            <input type="number" inputmode="decimal" class="form-control" [id]="'principal_' + $index" placeholder="100000"
               [(ngModel)]="trxn.principal" [name]="'principal_' + $index" required #principal="ngModel"
               [class.is-valid]="principal.valid" [class.is-invalid]="principal.invalid && formRef.submitted">
             <label [for]="'principal_' + $index">Principal</label>
@@ -76,7 +76,7 @@
 
         <div class="col-6">
           <div class="form-floating">
-            <input type="number" class="form-control" [id]="'interest_' + $index" placeholder="1.50"
+            <input type="number" inputmode="decimal" class="form-control" [id]="'interest_' + $index" placeholder="1.50"
               [(ngModel)]="trxn.interest" [name]="'interest_' + $index" required #interest="ngModel"
               [class.is-valid]="interest.valid" [class.is-invalid]="interest.invalid && formRef.submitted">
             <label [for]="'interest_' + $index">Interest</label>

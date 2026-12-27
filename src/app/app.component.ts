@@ -1,4 +1,4 @@
-import { Component, OnInit, Renderer2 } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AlertController } from '@ionic/angular';
 import { NotificationService } from './services/notification.service';
 import { FirebaseService } from './services/firebase.service';
@@ -7,6 +7,7 @@ import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter, take } from 'rxjs';
 import { ConsoleLogService } from './services/console-log.service';
 import { AnalyticsTrackingService } from './analytics-tracking.service';
+import { CommonService } from './services/common.service';
 
 @Component({
   selector: 'app-root',
@@ -14,15 +15,26 @@ import { AnalyticsTrackingService } from './analytics-tracking.service';
   styleUrls: ['app.component.scss'],
   standalone: false,
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
+  private readonly colorSchemeMediaQuery = window.matchMedia(
+    '(prefers-color-scheme: dark)',
+  );
+  private readonly handleSystemThemeChange = () => {
+    const savedTheme = LocalStorageUtils.getStringItem(localStorConsts.theme);
+    if (!savedTheme || savedTheme === 'auto') {
+      this.commonService.applyTheme('auto');
+      this.commonService.pageRefreshEmitter.next({ type: 'theme-change' });
+    }
+  };
+
   constructor(
-    private renderer: Renderer2,
     private alertController: AlertController,
     private notificationService: NotificationService,
     private firebaseService: FirebaseService,
     private swUpdate: SwUpdate,
     private consoleLogService: ConsoleLogService,
     private analyticsTrackingService: AnalyticsTrackingService,
+    private commonService: CommonService,
   ) {}
 
   ngOnInit() {
@@ -39,23 +51,25 @@ export class AppComponent implements OnInit {
     }, 2000);
   }
 
+  ngOnDestroy() {
+    this.colorSchemeMediaQuery.removeEventListener(
+      'change',
+      this.handleSystemThemeChange,
+    );
+  }
+
   private setAppTheme() {
-    const preferColorMode = window.matchMedia('(prefers-color-scheme:dark)');
     const theme = LocalStorageUtils.getStringItem(localStorConsts.theme);
     if (theme != null && theme !== 'auto') {
-      if (theme === 'dark') {
-        this.renderer.addClass(document.body, 'dark');
-      } else {
-        this.renderer.removeClass(document.body, 'dark');
-      }
+      this.commonService.applyTheme(theme);
     } else {
       LocalStorageUtils.setStringItem(localStorConsts.theme, 'auto');
-      if (preferColorMode.matches) {
-        this.renderer.addClass(document.body, 'dark');
-      } else {
-        this.renderer.removeClass(document.body, 'dark');
-      }
+      this.commonService.applyTheme('auto');
     }
+    this.colorSchemeMediaQuery.addEventListener(
+      'change',
+      this.handleSystemThemeChange,
+    );
   }
 
   private checkForSwUpdates() {

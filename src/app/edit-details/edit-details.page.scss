@@ -1,20 +1,16 @@
 ion-content {
-  --ion-background-color: var(--ion-color-medium);
-}
-
-ion-title {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  text-align: center;
+  --ion-background-color: var(--app-page-background, var(--ion-color-medium));
 }
 
 .bgLight {
-  background-color: var(--ion-color-light);
+  background-color: var(--app-surface, var(--ion-color-light));
 }
 
 textarea {
   overflow-y: hidden;
+  min-height: 76px;
+}
+
+ion-button[type="submit"] {
+  min-height: var(--app-touch-target, 44px);
 }

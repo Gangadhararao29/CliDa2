@@ -225,11 +225,13 @@
     </ion-item>
 
 
-    @if (cloudSyncType === 'hard') {
-    <div class="small text-body-secondary mt-1 px-2">* Merge combines cloud and local records. <br>Overwrite replaces cloud data
-      completely.
+    <div class="small text-body-secondary mt-1 px-2">
+      @if (cloudSyncType === 'hard') {
+      <span class="text-danger fw-semibold">Overwrite:</span> replaces cloud or local data completely.
+      } @else {
+      Merge combines cloud and local records without deleting existing entries.
+      }
     </div>
-    }
 
     <div class="d-flex gap-2 p-2">
       <ion-button class="flex-fill" (click)="uploadToCloud(cloudSyncType === 'soft')">

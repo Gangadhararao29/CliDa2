@@ -1,36 +1,26 @@
 <ion-tabs (ionTabsDidChange)="selectedTab = $event.tab">
-  <!-- @let isClientsTab = selectedTab == 'clients-list'; -->
-  @let isClientsTab = false;
-
-  <ion-tab-bar slot="bottom" class="floating-tab-bar">
-
-    <ion-tab-button tab="dashboard" [class.me-2]="isClientsTab">
-      <ion-icon name="home-sharp"></ion-icon>
+  <ion-tab-bar slot="bottom" class="floating-tab-bar" aria-label="Main navigation">
+    <ion-tab-button tab="dashboard">
+      <ion-icon name="home-sharp" aria-hidden="true"></ion-icon>
       <ion-label>Home</ion-label>
     </ion-tab-button>
 
     <ion-tab-button tab="clients-list">
-      <ion-icon name="list-sharp"></ion-icon>
+      <ion-icon name="list-sharp" aria-hidden="true"></ion-icon>
       <ion-label>Clients</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="calculator" [class.ms-2]="isClientsTab">
-      <ion-icon name="calculator-sharp"></ion-icon>
+    <ion-tab-button tab="calculator">
+      <ion-icon name="calculator-sharp" aria-hidden="true"></ion-icon>
       <ion-label>Calculator</ion-label>
     </ion-tab-button>
 
     <ion-tab-button tab="about">
-      <ion-icon name="person-sharp"></ion-icon>
+      <ion-icon name="person-sharp" aria-hidden="true"></ion-icon>
       <ion-label>Info</ion-label>
       @if (unreadCount > 0) {
-      <ion-badge color="danger">{{ unreadCount }}</ion-badge>
+      <ion-badge color="danger" [attr.aria-label]="unreadCount + ' unread notifications'">{{ unreadCount }}</ion-badge>
       }
     </ion-tab-button>
   </ion-tab-bar>
-
-  @if (isClientsTab) {
-  <ion-button shape="round" color="danger" routerLink="/clients-list/add-client" class="center-fab-btn">
-    <ion-icon name="add" slot="icon-only"></ion-icon>
-  </ion-button>
-  }
 </ion-tabs>

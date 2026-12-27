@@ -1,4 +1,4 @@
-import { Component, Renderer2, ViewChild } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { AlertController } from '@ionic/angular';
 import { HttpClient } from '@angular/common/http';
 import { App } from '@capacitor/app';
@@ -33,7 +33,6 @@ export class AboutPage {
 
   constructor(
     public alertController: AlertController,
-    private renderer: Renderer2,
     private httpClient: HttpClient,
     private commonService: CommonService,
     private dataBaseService: DataBaseService,
@@ -130,31 +129,11 @@ export class AboutPage {
   }
 
   changeTheme(event) {
-    LocalStorageUtils.setStringItem(localStorConsts.theme, event.detail.value);
-    this.theme = event.detail.value;
-    switch (event.detail.value) {
-      case 'light': {
-        this.renderer.removeClass(document.body, 'dark');
-        break;
-      }
-      case 'dark': {
-        this.renderer.addClass(document.body, 'dark');
-        break;
-      }
-      case 'auto': {
-        const preferColorMode = window.matchMedia(
-          '(prefers-color-scheme:dark)',
-        );
-        if (preferColorMode.matches) {
-          this.theme = 'dark';
-          this.renderer.addClass(document.body, 'dark');
-        } else {
-          this.theme = 'light';
-          this.renderer.removeClass(document.body, 'dark');
-        }
-        break;
-      }
-    }
+    const selectedTheme = event.detail.value;
+    LocalStorageUtils.setStringItem(localStorConsts.theme, selectedTheme);
+    this.themeName = selectedTheme;
+    this.theme = this.commonService.applyTheme(selectedTheme);
+    this.commonService.pageRefreshEmitter.next({ type: 'theme-change' });
   }
 
   async changeSort(event) {
@@ -232,6 +211,71 @@ export class AboutPage {
       month: '2-digit',
       year: 'numeric',
     });
+  }
+
+  formatReleaseNotes(markdown: string): string {
+    if (!markdown) {
+      return '';
+    }
+
+    const escaped = markdown
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    const formatInline = (text: string) =>
+      text
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+        .replace(
+          /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+          '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
+        );
+
+    const lines = escaped.replace(/\r\n/g, '\n').split('\n');
+    const html: string[] = [];
+    let inList = false;
+
+    const closeList = () => {
+      if (inList) {
+        html.push('</ul>');
+        inList = false;
+      }
+    };
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) {
+        closeList();
+        continue;
+      }
+
+      const headingMatch = line.match(/^#{1,6}\s+(.*)$/);
+      if (headingMatch) {
+        closeList();
+        html.push(`<div class="fw-bold mt-2 mb-1">${formatInline(headingMatch[1])}</div>`);
+        continue;
+      }
+
+      const listMatch = line.match(/^[-*]\s+(.*)$/);
+      if (listMatch) {
+        if (!inList) {
+          html.push('<ul class="mb-1 ps-3">');
+          inList = true;
+        }
+        html.push(`<li>${formatInline(listMatch[1])}</li>`);
+        continue;
+      }
+
+      closeList();
+      html.push(`<div class="mb-1">${formatInline(line)}</div>`);
+    }
+
+    closeList();
+    return html.join('');
   }
 
   ionViewWillLeave() {

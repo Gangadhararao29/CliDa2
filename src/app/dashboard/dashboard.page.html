@@ -2,7 +2,7 @@
   <ion-toolbar>
     <ion-title><span class="text-grad">CliDa</span></ion-title>
     <ion-buttons slot="primary">
-      <ion-button id="openAccountModal" fill="clear" size="small">
+      <ion-button id="openAccountModal" fill="clear" size="small" aria-label="Account and backup">
         @if (user && user.photoURL) {
         <ion-avatar class="user-avatar" slot="icon-only">
           <img
@@ -182,6 +182,7 @@
         <ion-button
           slot="end"
           color="light"
+          aria-label="Sort top earners"
           (click)="sortTopEarGridChange()"
           class="mx-1"
         >
@@ -232,6 +233,7 @@
         <ion-button
           slot="end"
           color="light"
+          aria-label="Sort upcoming transactions"
           (click)="sortTimeGridChange()"
           class="mx-1"
         >
@@ -240,6 +242,7 @@
         <ion-button
           slot="end"
           color="light"
+          aria-label="Filter upcoming transactions by year"
           (click)="openYearFilter()"
           class="mx-1"
         >
@@ -292,7 +295,7 @@
             <span class="heading">Recent Activity</span>
           </div>
         </ion-label>
-        <ion-button slot="end" color="dark" fill="clear" routerLink="logs">
+        <ion-button slot="end" color="dark" fill="clear" routerLink="logs" aria-label="View all activity logs">
           <ion-icon name="arrow-forward"></ion-icon>
         </ion-button>
       </ion-item>
@@ -405,6 +408,7 @@
         <ion-button
           slot="end"
           color="light"
+          aria-label="Sort outstanding balances"
           (click)="sortPrincipalGridChange()"
         >
           <ion-icon [name]="principalGridIcon" slot="icon-only"></ion-icon>

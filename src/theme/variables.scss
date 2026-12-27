@@ -1,8 +1,10 @@
 // Ionic Variables and Theming. For more info, please see:
 // http://ionicframework.com/docs/theming/
 
-/** Ionic CSS Variables **/
+/** Ionic CSS Variables & Shared App Design Tokens **/
 :root {
+  color-scheme: light;
+
   /** primary **/
   --ion-color-primary: #3f51b5;
   --ion-color-primary-rgb: 63, 81, 181;
@@ -20,12 +22,12 @@
   --ion-color-secondary-tint: #1ac3d8;
 
   /** tertiary **/
-	--ion-color-tertiary: #00e4f5;
-	--ion-color-tertiary-rgb: 0,228,245;
-	--ion-color-tertiary-contrast: #000000;
-	--ion-color-tertiary-contrast-rgb: 0,0,0;
-	--ion-color-tertiary-shade: #00c9d8;
-	--ion-color-tertiary-tint: #1ae7f6;
+  --ion-color-tertiary: #00e4f5;
+  --ion-color-tertiary-rgb: 0, 228, 245;
+  --ion-color-tertiary-contrast: #000000;
+  --ion-color-tertiary-contrast-rgb: 0, 0, 0;
+  --ion-color-tertiary-shade: #00c9d8;
+  --ion-color-tertiary-tint: #1ae7f6;
 
   /** success **/
   --ion-color-success: #198754;
@@ -74,9 +76,32 @@
   --ion-color-light-contrast-rgb: 0, 0, 0;
   --ion-color-light-shade: #d7d8da;
   --ion-color-light-tint: #f5f6f9;
+
+  /** Shared app semantic tokens (mapped to existing palette) **/
+  --app-primary: var(--ion-color-primary);
+  --app-primary-rgb: var(--ion-color-primary-rgb);
+  --app-primary-contrast: var(--ion-color-primary-contrast);
+  --app-page-background: var(--ion-color-medium);
+  --app-surface: var(--ion-color-light);
+  --app-surface-muted: var(--ion-color-light-shade);
+  --app-text: var(--ion-color-dark);
+  --app-text-muted: rgba(var(--ion-color-dark-rgb), 0.72);
+  --app-border: rgba(var(--ion-color-dark-rgb), 0.14);
+  --app-success: var(--ion-color-success);
+  --app-warning: var(--ion-color-warning);
+  --app-danger: var(--ion-color-danger);
+  --app-focus-ring: rgba(var(--ion-color-primary-rgb), 0.38);
+
+  /** Consistent spacing & radius scale **/
+  --app-radius-sm: 8px;
+  --app-radius-md: 12px;
+  --app-radius-lg: 18px;
+  --app-touch-target: 44px;
 }
 
 body.dark {
+  color-scheme: dark;
+
   --ion-color-primary: #6a64ff;
   --ion-color-primary-rgb: 106, 100, 255;
   --ion-color-primary-contrast: #ffffff;
@@ -139,12 +164,21 @@ body.dark {
   --ion-color-light-contrast-rgb: 255, 255, 255;
   --ion-color-light-shade: #1e2023;
   --ion-color-light-tint: #383a3e;
+
+  /** Shared app semantic tokens (mapped to existing dark palette) **/
+  --app-page-background: var(--ion-color-medium);
+  --app-surface: var(--ion-color-light);
+  --app-surface-muted: var(--ion-color-medium-shade);
+  --app-text: var(--ion-color-dark);
+  --app-text-muted: rgba(var(--ion-color-dark-rgb), 0.72);
+  --app-border: rgba(var(--ion-color-dark-rgb), 0.14);
+  --app-focus-ring: rgba(var(--ion-color-primary-rgb), 0.45);
 }
 
 /*
-   * Material Design Dark Theme
-   * -------------------------------------------
-   */
+ * Material Design / iOS Dark Theme
+ * -------------------------------------------
+ */
 
 .md body.dark,
 .ios body.dark {
@@ -177,10 +211,7 @@ body.dark {
   --ion-color-step-950: #f3f3f3;
 
   --ion-item-background: #1e1e1e;
-
   --ion-toolbar-background: #1f1f1f;
-
   --ion-tab-bar-background: #1f1f1f;
-
   --ion-card-background: #1e1e1e;
 }

@@ -10,6 +10,7 @@ import { DataBaseService } from '../../services/data-base.service';
 import { LeaseService } from '../../services/lease.service';
 import { LocalStorageUtils, localStorConsts } from '../../shared/local-storage';
 import { Router } from '@angular/router';
+import { AlertController } from '@ionic/angular';
 import { CommonService } from '../../services/common.service';
 
 @Component({
@@ -24,6 +25,7 @@ export class IntroComponent {
   @Input() theme: string;
 
   constructor(
+    private alertController: AlertController,
     private dataBaseService: DataBaseService,
     private leaseService: LeaseService,
     private commonService: CommonService,
@@ -31,6 +33,36 @@ export class IntroComponent {
   ) {}
 
   async loadSampleData() {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
+    const alert = await this.alertController.create({
+      header: 'Load demo data?',
+      message:
+        'Demo data will be loaded so you can explore the app. You can delete it anytime in Info > Factory reset app.',
+      cssClass: 'alertStyle',
+      backdropDismiss: false,
+      animated: true,
+      buttons: [
+        {
+          text: 'Load',
+          cssClass: 'bg-success',
+          handler: () => {
+            this.confirmLoadSampleData();
+          },
+        },
+        {
+          text: 'Cancel',
+          role: 'cancel',
+        },
+      ],
+    });
+
+    await alert.present();
+  }
+
+  private async confirmLoadSampleData() {
     const data = sampleData['default'];
     await this.dataBaseService.loadSampleData(data.clients);
     await this.leaseService.restoreFromCloud(data.leases);

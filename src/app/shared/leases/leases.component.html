@@ -40,7 +40,7 @@
     <div class="row g-2">
       <div class="col-6">
         <div class="form-floating">
-          <input type="number" class="form-control" id="acres" placeholder="1" #acres="ngModel" name="acres"
+          <input type="number" inputmode="decimal" class="form-control" id="acres" placeholder="1" #acres="ngModel" name="acres"
             [ngModel]="activeLease?.acres" required [class.is-valid]="acres.valid"
             [class.is-invalid]="acres.invalid &&  formRef.submitted" />
           <label for="acres">Acres</label>
@@ -83,7 +83,7 @@
       <div class="row g-2 mb-2">
         <div class="col-6">
           <div class="form-floating">
-            <input type="number" class="form-control" [id]="'principal_' + $index" placeholder="100000"
+            <input type="number" inputmode="decimal" class="form-control" [id]="'principal_' + $index" placeholder="100000"
               [(ngModel)]="trxn.amountPerAcre" [name]="'principal_' + $index" required #principal="ngModel"
               [class.is-valid]="principal.valid" [class.is-invalid]="principal.invalid && formRef.submitted" />
             <label [for]="'principal_' + $index">Amount/Acre</label>
@@ -93,7 +93,7 @@
 
         <div class="col-6">
           <div class="form-floating">
-            <input type="number" class="form-control" [id]="'interest_' + $index" placeholder="1.50"
+            <input type="number" inputmode="decimal" class="form-control" [id]="'interest_' + $index" placeholder="1.50"
               [(ngModel)]="trxn.interest" [name]="'interest_' + $index" required #interest="ngModel"
               [class.is-valid]="interest.valid" [class.is-invalid]="interest.invalid && formRef.submitted" />
             <label [for]="'interest_' + $index">Int. Rate</label>

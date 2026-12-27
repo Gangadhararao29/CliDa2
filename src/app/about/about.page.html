@@ -164,7 +164,7 @@
                   {{getDateString(release.published_at)}}
                 </div>
               </div>
-              <small [innerHTML]="release.body"></small>
+              <small class="d-block mt-1" [innerHTML]="formatReleaseNotes(release.body)"></small>
               <hr class="subDivision" />
             </div>
           </div>

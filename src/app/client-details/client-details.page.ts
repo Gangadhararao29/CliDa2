@@ -113,6 +113,10 @@ export class ClientDetailsPage {
   }
 
   ionViewWillLeave() {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
     this.modals.toArray().forEach((element) => {
       if (element.isCmpOpen) element.dismiss();
     });

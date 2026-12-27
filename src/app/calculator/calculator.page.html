@@ -36,7 +36,7 @@
         <div class="row g-1 mb-2">
           <div class="col-6">
             <div class="form-floating">
-              <input type="number" class="form-control" id="principal" placeholder="100000" #principal="ngModel"
+              <input type="number" inputmode="decimal" class="form-control" id="principal" placeholder="100000" #principal="ngModel"
                 name="principal" [(ngModel)]="linkData.principal" required [class.is-valid]="principal.valid"
                 [class.is-invalid]="principal.invalid &&  formRef.submitted" />
               <label for="principal">Principal</label>
@@ -48,7 +48,7 @@
 
           <div class="col-6">
             <div class="form-floating">
-              <input type="number" class="form-control" id="interest" placeholder="1.50" [(ngModel)]="linkData.interest"
+              <input type="number" inputmode="decimal" class="form-control" id="interest" placeholder="1.50" [(ngModel)]="linkData.interest"
                 name="interest" #interest="ngModel" required [class.is-valid]="interest.valid"
                 [class.is-invalid]="interest.invalid &&  formRef.submitted" />
               <label for="interest">Interest rate</label>
@@ -297,10 +297,10 @@
             <ion-col size="1">:</ion-col>
             <ion-col size="6" class="highlight">{{currencyFormatter(finalInterest)}}</ion-col>
           </ion-row>
-          <ion-row class="border-bottom border-top border-success border-2 mb-1">
-            <ion-col size="5"> Final amount </ion-col>
+          <ion-row class="border-bottom border-top border-success border-2 mb-1 final-amount-row align-items-center">
+            <ion-col size="5" class="fw-bold"> Final amount </ion-col>
             <ion-col size="1">:</ion-col>
-            <ion-col size="6" class="highlight">
+            <ion-col size="6" class="highlight fw-bold text-break">
               {{currencyFormatter(finalInterest + linkData?.principal)}}
             </ion-col>
           </ion-row>

@@ -194,25 +194,25 @@ ion-modal {
 }
 
 /* Light-theme tertiary chips have too little contrast against the light card;
-   keep dark theme's tertiary styling intact while using a high-contrast fill in light mode. */
+   use the app primary tokens for consistent contrast in both themes. */
 ion-content[data-bs-theme='light'] .customize-chips {
   ion-chip.customize-chip--selected {
-    background: #007382;
-    color: #ffffff;
+    background: var(--ion-color-primary);
+    color: var(--ion-color-primary-contrast);
     font-weight: 500;
 
     &:hover {
-      background: #006370;
+      background: var(--ion-color-primary-shade);
     }
 
     &:focus-visible {
-      background: #006370;
-      outline: 2px solid #004752;
+      background: var(--ion-color-primary-shade);
+      outline: 2px solid var(--ion-color-primary-shade);
       outline-offset: 2px;
     }
 
     &.ion-activated {
-      background: #005561;
+      background: var(--ion-color-primary-shade);
     }
   }
 }

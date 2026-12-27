@@ -185,16 +185,9 @@
   </ion-modal>
 
   @if(showNoRecords) {
-  <div
-    class="d-flex flex-column align-items-center justify-content-center h-100 text-body-secondary text-center"
-  >
-    <ion-icon
-      name="server-outline"
-      class="mb-3"
-      style="font-size: 4rem"
-      aria-hidden="true"
-    ></ion-icon>
-    <p class="mb-0">No records found</p>
+  <div class="app-empty-state h-100" role="status">
+    <ion-icon name="server-outline" aria-hidden="true"></ion-icon>
+    <p class="mb-0 fw-semibold">No records found</p>
   </div>
   }
 
@@ -202,6 +195,26 @@
     [dataList]="displayData"
     [clientSearchValue]="clientSearchValue"
   >
-    <div class="text-body-secondary mt-3">No records found</div>
+    <div
+      class="text-center text-body-secondary px-3 py-2"
+      role="status"
+    >
+      <ion-icon
+        name="search-outline"
+        slot="icon-only"
+        style="font-size: 4rem"
+      ></ion-icon>
+      <p class="fw-semibold mb-1">No records found</p>
+      <p class="small mb-3">Try adjusting your search criteria.</p>
+
+      <div class="small text-start d-inline-block">
+        <span class="d-block mb-1">You can also search by:</span>
+        <ul class="list-unstyled mb-0 ps-3">
+          <li>Amount — e.g. <code>~50K</code>, <code>&gt;100K</code>, <code>150K</code></li>
+          <li>Year — e.g. <code>2026</code></li>
+          <li>Interest rate — e.g. <code>1.5</code></li>
+        </ul>
+      </div>
+    </div>
   </app-datalist>
 </ion-content>
