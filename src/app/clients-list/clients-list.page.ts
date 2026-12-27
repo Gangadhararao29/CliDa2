@@ -175,6 +175,13 @@ export class ClientsListPage implements OnDestroy {
           'successToastClass',
           'refresh-outline',
         );
+      } catch (err) {
+        console.error('Error refreshing leases:', err);
+        this.commonService.presentToast(
+          'Failed to refresh leases.',
+          'failedToastClass',
+          'alert-outline',
+        );
       } finally {
         event.target?.complete();
       }

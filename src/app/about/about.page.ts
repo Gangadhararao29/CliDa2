@@ -21,7 +21,7 @@ export class AboutPage implements OnDestroy {
   @ViewChild('modal1') modal1: any;
   @ViewChild('select2') select2;
 
-  themeName = LocalStorageUtils.getItem(localStorConsts.theme);
+  themeName = LocalStorageUtils.getStringItem(localStorConsts.theme);
   isModalOpen = false;
   latestVersion = '0.0.0';
   currentVersion = '3.26.06';
@@ -132,28 +132,38 @@ export class AboutPage implements OnDestroy {
   }
 
   async resetData() {
-    try {
-      await Promise.all([
-        this.dataBaseService.deleteDataBase(),
-        this.leaseService.deleteDataBase(),
-      ]);
-      Object.values(localStorConsts).forEach((key) =>
-        LocalStorageUtils.removeItem(key),
-      );
-      this.changeTheme({ detail: { value: 'auto' } });
-      if (this.select2) {
-        this.select2.value = 'auto';
-      }
+    const [clientsResult, leasesResult] = await Promise.allSettled([
+      this.dataBaseService.deleteDataBase(),
+      this.leaseService.deleteDataBase(),
+    ]);
+
+    const failedTargets: string[] = [];
+    if (clientsResult.status === 'rejected') failedTargets.push('clients');
+    if (leasesResult.status === 'rejected') failedTargets.push('leases');
+
+    if (failedTargets.length > 0) {
+      const message =
+        failedTargets.length === 2
+          ? 'Failed to reset app data.'
+          : `Partial reset failure: unable to clear ${failedTargets[0]} database.`;
       this.commonService.presentToast(
-        'The factory reset has been completed successfully.',
-      );
-    } catch {
-      this.commonService.presentToast(
-        'Failed to reset app data.',
+        message,
         'failedToastClass',
         'alert-outline',
       );
+      return;
     }
+
+    Object.values(localStorConsts).forEach((key) =>
+      LocalStorageUtils.removeItem(key),
+    );
+    this.changeTheme({ detail: { value: 'auto' } });
+    if (this.select2) {
+      this.select2.value = 'auto';
+    }
+    this.commonService.presentToast(
+      'The factory reset has been completed successfully.',
+    );
   }
 
   handleThemeBtnClick() {
@@ -220,27 +230,43 @@ export class AboutPage implements OnDestroy {
     }
   }
 
-  cleanData() {
-    this.leaseService.cleanLeaseClients().then();
-    this.dataBaseService.cleanClientsData().then((res) => {
-      this.commonService.presentLoading('Cleaning data...', 1000).then(() => {
-        this.commonService.presentToast(
-          'All empty data and errors have been fixed.',
-        );
-      });
-    });
+  async cleanData() {
+    await this.commonService.presentLoading('Cleaning data...', 1000);
+    try {
+      await Promise.all([
+        this.leaseService.cleanLeaseClients(),
+        this.dataBaseService.cleanClientsData(),
+      ]);
+      this.commonService.presentToast(
+        'All empty data and errors have been fixed.',
+      );
+    } catch (err) {
+      console.error('Error cleaning data:', err);
+      this.commonService.presentToast(
+        'Failed to clean data.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
+    }
   }
 
-  cleanApproveData() {
-    this.dataBaseService.cleanApprovedData().then((res) => {
-      this.commonService
-        .presentLoading('Removing closed records...', 1000)
-        .then(() => {
-          this.commonService.presentToast(
-            'All approved data has been removed.',
-          );
-        });
-    });
+  async cleanApproveData() {
+    await this.commonService.presentLoading('Removing closed records...', 1000);
+    try {
+      await this.dataBaseService.cleanApprovedData();
+      this.commonService.presentToast('All approved data has been removed.');
+    } catch (err) {
+      console.error('Error removing closed records:', err);
+      this.commonService.presentToast(
+        'Failed to remove approved data.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
+    }
   }
 
   getDateString(dateString) {

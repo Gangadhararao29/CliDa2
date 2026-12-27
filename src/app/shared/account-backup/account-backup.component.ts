@@ -95,8 +95,11 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
       const uid = this.user?.uid;
       if (!uid) return;
       const res = await this.firebaseService.loadCloudData(uid);
-      const hasClients = res.clients.length > 0 || res.leases.length > 0;
-      if (!hasClients) {
+      const hasAnyDoc =
+        (res.hasClientsDoc ?? res.clients.length > 0) ||
+        (res.hasLeasesDoc ?? res.leases.length > 0);
+      const hasAnyData = res.clients.length > 0 || res.leases.length > 0;
+      if (isSoftRestore ? !hasAnyData : !hasAnyDoc) {
         this.commonService.presentToast('No data was found.');
       } else {
         await this.importHandler(res, !isSoftRestore);
@@ -189,14 +192,30 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
         this.commonService.setUserPreferences(clientsData);
       }
 
-      if (Array.isArray(clientsData?.leases) && (clientsData.leases.length > 0 || replaceStatus)) {
+      const hasLeasesSection =
+        clientsData?.hasLeasesDoc !== undefined
+          ? Boolean(clientsData.hasLeasesDoc)
+          : Array.isArray(clientsData?.leases);
+      if (
+        hasLeasesSection &&
+        Array.isArray(clientsData?.leases) &&
+        (clientsData.leases.length > 0 || replaceStatus)
+      ) {
         await this.leaseService.restoreFromCloud(
           clientsData.leases,
           replaceStatus,
         );
       }
 
-      if (Array.isArray(clientsData?.clients) && (clientsData.clients.length > 0 || replaceStatus)) {
+      const hasClientsSection =
+        clientsData?.hasClientsDoc !== undefined
+          ? Boolean(clientsData.hasClientsDoc)
+          : Array.isArray(clientsData?.clients);
+      if (
+        hasClientsSection &&
+        Array.isArray(clientsData?.clients) &&
+        (clientsData.clients.length > 0 || replaceStatus)
+      ) {
         await this.dataBaseService.saveBulkClients(
           clientsData.clients,
           replaceStatus,
@@ -221,18 +240,28 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
   }
 
   exportData() {
-    this.firebaseService.generateBackupResponse().then((backupData) => {
-      if (this.fileType === 'json') {
-        const clientDataString = JSON.stringify(backupData);
-        if (this.isWebVersion) {
-          this.nativeSaveByUrl(clientDataString);
+    this.firebaseService
+      .generateBackupResponse()
+      .then((backupData) => {
+        if (this.fileType === 'json') {
+          const clientDataString = JSON.stringify(backupData);
+          if (this.isWebVersion) {
+            this.nativeSaveByUrl(clientDataString);
+          } else {
+            this.writeSecretFile(clientDataString);
+          }
         } else {
-          this.writeSecretFile(clientDataString);
+          void this.excelExport(backupData.clients);
         }
-      } else {
-        void this.excelExport(backupData.clients);
-      }
-    });
+      })
+      .catch((error) => {
+        console.error('Error generating backup data:', error);
+        this.commonService.presentToast(
+          'Failed to export data: ' + String(error),
+          'failedToastClass',
+          'alert-outline',
+        );
+      });
   }
 
   nativeSaveByUrl(clientsDataString: string) {
@@ -328,34 +357,197 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  private sanitizeExcelCell(value: any): any {
-    if (typeof value === 'string' && /^[=+\-@\t\r]/.test(value)) {
-      return `'${value}`;
+  private formatLocalDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  normalizeExcelDate(value: any): string | null {
+    if (value === null || value === undefined || value === '') {
+      return null;
     }
-    return value;
+
+    if (value instanceof Date) {
+      if (Number.isNaN(value.getTime())) return null;
+      const localDate = new Date(
+        value.getFullYear(),
+        value.getMonth(),
+        value.getDate(),
+        value.getHours(),
+        value.getMinutes(),
+        value.getSeconds(),
+        value.getMilliseconds(),
+      );
+      // XLSX can produce a local time slightly before midnight for date-only cells.
+      if (localDate.getHours() >= 12) {
+        localDate.setDate(localDate.getDate() + 1);
+      }
+      return this.formatLocalDate(localDate);
+    }
+
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      // Excel serial date epoch (1900 system): 25569 days between 1899-12-30 and 1970-01-01.
+      const utcMs = Math.round(value) * 86400000 - 25569 * 86400000;
+      const utcDate = new Date(utcMs);
+      if (Number.isNaN(utcDate.getTime())) return null;
+      const year = utcDate.getUTCFullYear();
+      const month = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(utcDate.getUTCDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (!trimmed) return null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        const [y, m, d] = trimmed.split('-').map(Number);
+        const check = new Date(y, m - 1, d);
+        if (
+          check.getFullYear() === y &&
+          check.getMonth() === m - 1 &&
+          check.getDate() === d
+        ) {
+          return trimmed;
+        }
+        return null;
+      }
+      const parsed = new Date(trimmed);
+      if (Number.isNaN(parsed.getTime())) return null;
+      return this.formatLocalDate(parsed);
+    }
+
+    return null;
   }
 
   async excelExport(res) {
-    const { utils, writeFileXLSX } = await import('xlsx');
-    const fileName = `clientsData_${new Date().toJSON().slice(0, 10)}.xlsx`;
-    const excelArray = [];
-    (Array.isArray(res) ? res : []).forEach((client) => {
-      (Array.isArray(client?.data) ? client.data : []).forEach((record) => {
-        excelArray.push({
-          name: this.sanitizeExcelCell(client.name),
-          principal: record.principal,
-          interest: record.interest,
-          startDate: record.startDate,
-          comments: this.sanitizeExcelCell(record.comments),
-          closedOn: record.closedOn,
-          closedAmount: record.closedAmount,
+    try {
+      const { utils, writeFileXLSX } = await import('xlsx');
+      const fileName = `clientsData_${new Date().toJSON().slice(0, 10)}.xlsx`;
+      const excelArray = [];
+      (Array.isArray(res) ? res : []).forEach((client) => {
+        (Array.isArray(client?.data) ? client.data : []).forEach((record) => {
+          // .xlsx string cells are stored as typed strings (t: 's'), not formulas,
+          // so preserve original text for faithful export/import round-trips.
+          excelArray.push({
+            name: client.name,
+            principal: record.principal,
+            interest: record.interest,
+            startDate: record.startDate,
+            comments: record.comments,
+            closedOn: record.closedOn,
+            closedAmount: record.closedAmount,
+          });
         });
       });
+      const ws = utils.json_to_sheet(excelArray);
+      const wb = utils.book_new();
+      utils.book_append_sheet(wb, ws, 'Clients Data');
+      writeFileXLSX(wb, fileName);
+    } catch (error) {
+      console.error('Error exporting Excel file:', error);
+      this.commonService.presentToast(
+        'Failed to export Excel file: ' + String(error),
+        'failedToastClass',
+        'alert-outline',
+      );
+    }
+  }
+
+  parseExcelRows(data: any[]): {
+    clientsData: any[];
+    invalidRows: Array<{ row: number; reason: string }>;
+  } {
+    const clientsData = [];
+    const invalidRows: Array<{ row: number; reason: string }> = [];
+    let id = Date.now();
+
+    data.forEach((record: any, idx: number) => {
+      const rowNum = idx + 2; // Excel row number (1-indexed + header row)
+      const rawName = record?.name;
+      if (typeof rawName !== 'string' || !rawName.trim()) {
+        invalidRows.push({ row: rowNum, reason: 'Missing name' });
+        return;
+      }
+
+      const principal = Number(record.principal);
+      if (
+        record.principal === null ||
+        record.principal === undefined ||
+        record.principal === '' ||
+        !Number.isFinite(principal) ||
+        principal < 0
+      ) {
+        invalidRows.push({ row: rowNum, reason: 'Invalid principal' });
+        return;
+      }
+
+      const interest = Number(record.interest);
+      if (
+        record.interest === null ||
+        record.interest === undefined ||
+        record.interest === '' ||
+        !Number.isFinite(interest) ||
+        interest < 0
+      ) {
+        invalidRows.push({ row: rowNum, reason: 'Invalid interest rate' });
+        return;
+      }
+
+      const startDate = this.normalizeExcelDate(record.startDate);
+      if (!startDate) {
+        invalidRows.push({ row: rowNum, reason: 'Invalid startDate' });
+        return;
+      }
+
+      let closedOn: string | null | undefined = record.closedOn;
+      if (
+        closedOn !== null &&
+        closedOn !== undefined &&
+        closedOn !== ''
+      ) {
+        const normalizedClosedOn = this.normalizeExcelDate(closedOn);
+        if (!normalizedClosedOn) {
+          invalidRows.push({ row: rowNum, reason: 'Invalid closedOn date' });
+          return;
+        }
+        if (normalizedClosedOn < startDate) {
+          invalidRows.push({
+            row: rowNum,
+            reason: 'closedOn is before startDate',
+          });
+          return;
+        }
+        closedOn = normalizedClosedOn;
+      }
+
+      const formattedName = this.commonService.formatToTitleCase(rawName);
+      const cleanRecord: any = {
+        ...record,
+        id: id++,
+        principal,
+        interest,
+        startDate,
+        ...(closedOn !== undefined ? { closedOn } : {}),
+      };
+      delete cleanRecord.name;
+
+      const clientIndex = clientsData.findIndex(
+        (client) => client.name === formattedName,
+      );
+      if (clientIndex > -1) {
+        clientsData[clientIndex].data.push(cleanRecord);
+      } else {
+        clientsData.push({
+          name: formattedName,
+          data: [cleanRecord],
+          lastModifiedOn: Date.now(),
+        });
+      }
     });
-    const ws = utils.json_to_sheet(excelArray);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, 'Clients Data');
-    writeFileXLSX(wb, fileName);
+
+    return { clientsData, invalidRows };
   }
 
   async excelImport(target) {
@@ -371,37 +563,36 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
         throw new Error('The Excel file does not contain any sheets.');
       }
       const data = utils.sheet_to_json(wb.Sheets[firstSheetName]);
-      const clientsData = [];
-      let id = Date.now();
-      data.forEach((record: any) => {
-        if (!record?.name) return;
-        const formattedName = this.commonService.formatToTitleCase(
-          String(record.name),
-        );
-        const cleanRecord: any = { ...record, id: id++ };
-        delete cleanRecord.name;
-        if (cleanRecord.startDate instanceof Date) {
-          cleanRecord.startDate = cleanRecord.startDate.toISOString().slice(0, 10);
-        }
-        if (cleanRecord.closedOn instanceof Date) {
-          cleanRecord.closedOn = cleanRecord.closedOn.toISOString().slice(0, 10);
-        }
-
-        const clientIndex = clientsData.findIndex(
-          (client) => client.name === formattedName,
-        );
-        if (clientIndex > -1) {
-          clientsData[clientIndex].data.push(cleanRecord);
-        } else {
-          clientsData.push({
-            name: formattedName,
-            data: [cleanRecord],
-            lastModifiedOn: Date.now(),
-          });
-        }
-      });
+      const { clientsData, invalidRows } = this.parseExcelRows(data);
 
       await this.commonService.dismissLoading();
+
+      if (invalidRows.length > 0) {
+        const preview = invalidRows
+          .slice(0, 3)
+          .map((r) => `Row ${r.row}: ${r.reason}`)
+          .join('; ');
+        const suffix =
+          invalidRows.length > 3 ? ` (+${invalidRows.length - 3} more)` : '';
+        this.commonService.presentToast(
+          `Skipped ${invalidRows.length} invalid row(s). ${preview}${suffix}`,
+          'failedToastClass',
+          'alert-outline',
+        );
+      }
+
+      if (clientsData.length === 0) {
+        this.inputClientData = '';
+        if (invalidRows.length === 0) {
+          this.commonService.presentToast(
+            'No valid rows found in Excel file.',
+            'failedToastClass',
+            'alert-outline',
+          );
+        }
+        return;
+      }
+
       await this.importDataAlert({ clients: clientsData });
     } catch (err) {
       await this.commonService.dismissLoading();

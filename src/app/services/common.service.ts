@@ -18,6 +18,7 @@ export class CommonService {
   }
   pageRefreshEmitter = new Subject<any>();
   loadingInstance: HTMLIonLoadingElement | null = null;
+  private loadingCount = 0;
 
   constructor(
     private toastController: ToastController,
@@ -42,8 +43,10 @@ export class CommonService {
   }
 
   async presentLoading(message = 'Loading...', duration = 5000) {
+    this.loadingCount++;
     if (this.loadingInstance) {
-      await this.dismissLoading();
+      this.loadingInstance.message = message;
+      return;
     }
 
     const loadingConfig: LoadingOptions = {
@@ -54,11 +57,26 @@ export class CommonService {
     };
 
     const instance = await this.loadingController.create(loadingConfig);
+    if (this.loadingCount === 0) {
+      try {
+        await instance.dismiss();
+      } catch {
+        // Loading overlay may not have been presented yet.
+      }
+      return;
+    }
     this.loadingInstance = instance;
     await instance.present();
   }
 
   async dismissLoading() {
+    if (this.loadingCount > 0) {
+      this.loadingCount--;
+    }
+    if (this.loadingCount > 0) {
+      return;
+    }
+
     const instance = this.loadingInstance;
     this.loadingInstance = null;
     if (instance) {
