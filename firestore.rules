@@ -1,0 +1,161 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the flat, per-user backup-only
+// Firestore structure used by FirebaseService
+// (src/app/services/firebase.service.ts). LocalBase is the primary
+// client-side data store; Firestore stores backup documents strictly
+// scoped to the authenticated user's UID:
+//
+// Document: /{userId}/profile
+// Written with: set(..., { merge: true })
+// Fields:
+//   - userPreferences: map | null (optional) containing only:
+//       - theme: string | null (optional, max 100 chars)
+//       - dashPref: string | null (optional, max 1000 chars, serialized JSON)
+//       - oldStyle: string | bool | null (optional, max 100 chars if string)
+//       - tabSection: string | null (optional, max 100 chars)
+//   - logs: list | null (optional, max 2000 items) - Operation logs
+//   - calcLogs: list | null (optional, max 500 items) - Calculation history
+//
+// Document: /{userId}/clients
+// Written with: batch.set(clientsRef, clientUpdates, { merge: true })
+//               using deleteField() for removed clients.
+// Structure:
+//   - Dynamic map where each key is a client name and each value is a
+//     client object ({ name, data, lastModifiedOn?, id? }).
+//   - Max 5000 keys.
+//
+// Document: /{userId}/leases
+// Written with: batch.set(leasesRef, leaseUpdates, { merge: true })
+//               using deleteField() for removed leases.
+// Structure:
+//   - Dynamic map where each key is String(lease.id) and each value is a
+//     lease object.
+//   - Max 1000 keys.
+//
+// Note: Only the exact three document IDs ('profile', 'clients', 'leases')
+//       are allowed under /{userId}/. No open /{userId}/{docId} wildcard
+//       is used; all other paths are denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path-scoped userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that the resulting document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that a map contains only allowed keys
+    function isValidMap(mapData, allowedKeys) {
+      return mapData is map && mapData.keys().hasOnly(allowedKeys);
+    }
+
+    // Validate that a list is a list and enforces an upper bound
+    function isValidList(listData, maxSize) {
+      return listData is list && listData.size() <= maxSize;
+    }
+
+    // Validate a string or null field inside a map with an explicit max length
+    function isValidOptionalPrefString(mapData, field, maxLen) {
+      return !(field in mapData)
+        || mapData[field] == null
+        || (mapData[field] is string && mapData[field].size() <= maxLen);
+    }
+
+    // Validate a string/bool/null preference field (e.g. oldStyle)
+    function isValidOptionalPrefStringOrBool(mapData, field) {
+      return !(field in mapData)
+        || mapData[field] == null
+        || mapData[field] is bool
+        || (mapData[field] is string && mapData[field].size() <= 100);
+    }
+
+    // Validate userPreferences map shape and bounds
+    function isValidUserPreferencesMap(prefs) {
+      return isValidMap(prefs, ['theme', 'dashPref', 'oldStyle', 'tabSection'])
+        && isValidOptionalPrefString(prefs, 'theme', 100)
+        && isValidOptionalPrefString(prefs, 'dashPref', 1000)
+        && isValidOptionalPrefStringOrBool(prefs, 'oldStyle')
+        && isValidOptionalPrefString(prefs, 'tabSection', 100);
+    }
+
+    // ===============================================================
+    // Domain Validators (called on both create and update)
+    // ===============================================================
+
+    function isValidProfile(data) {
+      return hasOnlyAllowedFields(['userPreferences', 'logs', 'calcLogs'])
+        && (!('userPreferences' in data)
+            || data.userPreferences == null
+            || isValidUserPreferencesMap(data.userPreferences))
+        && (!('logs' in data)
+            || data.logs == null
+            || isValidList(data.logs, 2000))
+        && (!('calcLogs' in data)
+            || data.calcLogs == null
+            || isValidList(data.calcLogs, 500));
+    }
+
+    function isValidClientsMap(data) {
+      return data is map && data.keys().size() <= 5000;
+    }
+
+    function isValidLeasesMap(data) {
+      return data is map && data.keys().size() <= 1000;
+    }
+
+    // ===============================================================
+    // Flat User-Scoped Backup Documents
+    // ===============================================================
+
+    // Allow access only to the exact three backup document IDs per user.
+    match /{userId}/profile {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidProfile(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /{userId}/clients {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidClientsMap(request.resource.data);
+      allow update: if isOwner(userId) && isValidClientsMap(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /{userId}/leases {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidLeasesMap(request.resource.data);
+      allow update: if isOwner(userId) && isValidLeasesMap(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // ===============================================================
+    // Default Deny Fallback
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

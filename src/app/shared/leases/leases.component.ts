@@ -171,10 +171,12 @@ export class LeasesComponent implements OnInit {
     formRef.form.markAsPristine();
 
     this.activeLease.name = formRef.value.name || 'Unknown';
-    this.activeLease.acres = formRef.value.acres;
+    this.activeLease.acres = Number(formRef.value.acres);
     this.activeLease.endDate = formRef.value.endDate;
-    this.activeLease.notes = formRef.value.notes;
-    this.activeLease.lastPaidYear = formRef.value.lastPaidYear;
+    this.activeLease.notes = formRef.value.notes ?? '';
+    this.activeLease.lastPaidYear = formRef.value.lastPaidYear
+      ? Number(formRef.value.lastPaidYear)
+      : null;
 
     const results: Array<CalculationResult> = [];
     let total = 0;
