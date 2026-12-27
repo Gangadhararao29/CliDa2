@@ -136,4 +136,59 @@ describe('FirebaseService - getModifiedData', () => {
     expect(payload.updatedClients.map((c) => c.name)).toEqual(['Diff']);
     expect(payload.updatedLeases.map((l) => l.id)).toEqual([2]);
   });
+
+  it('detects legacy lease changes in name, acres, notes, or closedTrans even when endDate and lastPaidYear match', async () => {
+    setupData(
+      [],
+      [],
+      [
+        {
+          id: 10,
+          name: 'Renamed Farm',
+          acres: 3,
+          endDate: '2025-07-01',
+          lastPaidYear: 2024,
+          notes: 'updated note',
+          transactions: [],
+          closedTrans: [{ year: 2024, totalAmount: 5000 }],
+        },
+        {
+          id: 11,
+          name: 'Same Farm',
+          acres: 2,
+          endDate: '2025-07-01',
+          lastPaidYear: 2024,
+          notes: 'same',
+          transactions: [],
+          closedTrans: [],
+        },
+      ],
+      [
+        {
+          id: 10,
+          name: 'Original Farm',
+          acres: 2,
+          endDate: '2025-07-01',
+          lastPaidYear: 2024,
+          notes: '',
+          transactions: [],
+          closedTrans: [],
+        },
+        {
+          id: 11,
+          name: 'Same Farm',
+          acres: 2,
+          endDate: '2025-07-01',
+          lastPaidYear: 2024,
+          notes: 'same',
+          transactions: [],
+          closedTrans: [],
+        },
+      ],
+    );
+
+    const payload = await service.getModifiedData(true, 'uid-1');
+
+    expect(payload.updatedLeases.map((l) => l.id)).toEqual([10]);
+  });
 });

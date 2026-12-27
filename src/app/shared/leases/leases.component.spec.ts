@@ -45,7 +45,31 @@ describe('LeasesComponent', () => {
   });
 
   describe('finalizePayment', () => {
-    it('recalculates using the latest inputs when inputs change after calculation', async () => {
+    it('invalidates calculation results when any calculation-dependent input changes', () => {
+      component.showLeaseCalculatedData = true;
+      component.finalAmount = 23600;
+      component.calculationResults = [
+        {
+          year: 2024,
+          principal: 20000,
+          amountPerAcre: 10000,
+          interestRate: 1.5,
+          startDate: '2024-07-01',
+          endDate: '2025-07-01',
+          timePeriod: { y: 1, m: 0, d: 0, tm: 12 },
+          interest: 3600,
+          totalAmount: 23600,
+        },
+      ];
+
+      component.onCalculationInputChange();
+
+      expect(component.showLeaseCalculatedData).toBeFalse();
+      expect(component.calculationResults).toEqual([]);
+      expect(component.finalAmount).toBe(0);
+    });
+
+    it('blocks saving when calculation was invalidated or form is dirty', async () => {
       component.activeLease = {
         id: 1,
         name: 'Farm A',
@@ -63,25 +87,58 @@ describe('LeasesComponent', () => {
         notes: '',
       };
 
-      // Simulate stale calculation saved earlier with lower values
-      component.calculationResults = [
-        {
-          year: 2024,
-          principal: 1000,
-          amountPerAcre: 500,
-          interestRate: 1,
-          startDate: '2024-07-01',
+      component.showLeaseCalculatedData = false;
+      await component.finalizePayment();
+      expect(leaseService.saveLeaseClients).not.toHaveBeenCalled();
+
+      component.showLeaseCalculatedData = true;
+      component.formRef = { dirty: true, value: {} } as any;
+      await component.finalizePayment();
+      expect(leaseService.saveLeaseClients).not.toHaveBeenCalled();
+      expect(component.showLeaseCalculatedData).toBeFalse();
+      expect(commonService.presentToast).toHaveBeenCalledWith(
+        jasmine.stringMatching(/calculate again/i),
+        'failedToastClass',
+        'alert-circle',
+      );
+    });
+
+    it('uses the latest form values and recalculates when saving', async () => {
+      component.activeLease = {
+        id: 1,
+        name: 'Farm A',
+        acres: 1,
+        lastPaidYear: 2024,
+        endDate: '2025-01-01',
+        transactions: [
+          {
+            amountPerAcre: 10000,
+            interest: 1.5,
+            startDate: '2024-07-01',
+          },
+        ],
+        closedTrans: [],
+        notes: '',
+      };
+      component.showLeaseCalculatedData = true;
+      component.formRef = {
+        dirty: false,
+        value: {
+          name: 'Farm A Updated',
+          acres: 2,
           endDate: '2025-07-01',
-          timePeriod: { y: 1, m: 0, d: 0, tm: 12 },
-          interest: 120,
-          totalAmount: 1120,
+          notes: 'Updated notes',
+          lastPaidYear: 2024,
         },
-      ];
+      } as any;
 
       await component.finalizePayment();
 
       expect(leaseService.saveLeaseClients).toHaveBeenCalledTimes(1);
       const saved = leaseService.saveLeaseClients.calls.mostRecent().args[0];
+      expect(saved.name).toBe('Farm A Updated');
+      expect(saved.acres).toBe(2);
+      expect(saved.endDate).toBe('2025-07-01');
       expect(saved.closedTrans[0].principal).toBe(20000);
       expect(saved.closedTrans[0].interest).toBe(3600);
       expect(saved.closedTrans[0].totalAmount).toBe(23600);
@@ -104,6 +161,7 @@ describe('LeasesComponent', () => {
         closedTrans: [],
         notes: '',
       };
+      component.showLeaseCalculatedData = true;
 
       await component.finalizePayment();
 
@@ -137,6 +195,7 @@ describe('LeasesComponent', () => {
         closedTrans: [],
         notes: '',
       };
+      component.showLeaseCalculatedData = true;
 
       await component.finalizePayment();
 

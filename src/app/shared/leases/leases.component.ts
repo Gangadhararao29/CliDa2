@@ -287,6 +287,10 @@ export class LeasesComponent implements OnInit {
     this.invalidateCalculations();
   }
 
+  onCalculationInputChange() {
+    this.invalidateCalculations();
+  }
+
   private invalidateCalculations() {
     this.calculationResults = [];
     this.finalAmount = 0;
@@ -376,8 +380,35 @@ export class LeasesComponent implements OnInit {
   async finalizePayment() {
     if (!this.activeLease) return;
 
+    if (!this.showLeaseCalculatedData || this.formRef?.dirty) {
+      this.invalidateCalculations();
+      this.commonService.presentToast(
+        'Please calculate again after changing lease details.',
+        'failedToastClass',
+        'alert-circle',
+      );
+      return;
+    }
+
+    if (this.formRef?.value) {
+      this.activeLease.name = this.formRef.value.name || this.activeLease.name || 'Unknown';
+      if (this.formRef.value.acres !== undefined && this.formRef.value.acres !== null && this.formRef.value.acres !== '') {
+        this.activeLease.acres = Number(this.formRef.value.acres);
+      }
+      if (this.formRef.value.endDate) {
+        this.activeLease.endDate = this.formRef.value.endDate;
+      }
+      if (this.formRef.value.notes !== undefined) {
+        this.activeLease.notes = this.formRef.value.notes ?? '';
+      }
+      if (this.formRef.value.lastPaidYear !== undefined && this.formRef.value.lastPaidYear !== null && this.formRef.value.lastPaidYear !== '') {
+        this.activeLease.lastPaidYear = Number(this.formRef.value.lastPaidYear);
+      }
+    }
+
     const computed = this.computeCalculationResults(this.activeLease);
     if (!computed) {
+      this.invalidateCalculations();
       this.commonService.presentToast(
         'Error: Invalid lease inputs or dates. Please recalculate.',
         'failedToastClass',

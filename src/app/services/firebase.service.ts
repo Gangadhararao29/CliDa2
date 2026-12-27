@@ -292,6 +292,25 @@ export class FirebaseService {
     }
   }
 
+  private areLegacyLeasesEqual(localLease: any, onlineLease: any): boolean {
+    const normalize = (lease: any) => ({
+      name: lease?.name ?? '',
+      acres: lease?.acres ?? null,
+      endDate: lease?.endDate ?? null,
+      lastPaidYear: lease?.lastPaidYear ?? null,
+      notes: lease?.notes ?? '',
+      transactions: Array.isArray(lease?.transactions)
+        ? lease.transactions
+        : [],
+      closedTrans: Array.isArray(lease?.closedTrans) ? lease.closedTrans : [],
+    });
+
+    return (
+      JSON.stringify(normalize(localLease)) ===
+      JSON.stringify(normalize(onlineLease))
+    );
+  }
+
   async getModifiedData(isSoftBackup: boolean, uid: string) {
     const payload: any = await this.generateBackupResponse();
     const localClients = payload.clients;
@@ -354,11 +373,7 @@ export class FirebaseService {
           return false;
         }
 
-        const hasSamePaidYear =
-          lease.endDate === onlineLease.endDate &&
-          lease.lastPaidYear == onlineLease.lastPaidYear;
-
-        return !hasSamePaidYear;
+        return !this.areLegacyLeasesEqual(lease, onlineLease);
       }),
     );
 
