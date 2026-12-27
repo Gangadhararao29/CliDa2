@@ -323,10 +323,32 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
     }
   }
 
-  async importDataAlert(clientsData) {
+  async importDataAlert(
+    clientsData,
+    summary?: {
+      validRowCount: number;
+      skippedRows: Array<{ row: number; reason: string }>;
+    },
+  ) {
+    let message =
+      'You already have data. How would you like to handle it?';
+    if (summary && summary.skippedRows.length > 0) {
+      const preview = summary.skippedRows
+        .slice(0, 3)
+        .map((r) => `Row ${r.row}: ${r.reason}`)
+        .join('; ');
+      const suffix =
+        summary.skippedRows.length > 3
+          ? ` (+${summary.skippedRows.length - 3} more)`
+          : '';
+      message =
+        `Valid rows: ${summary.validRowCount}. Skipped rows: ${summary.skippedRows.length} (${preview}${suffix}).\n` +
+        'Warning: "Replace All" will remove existing local records not included in the valid rows.';
+    }
+
     const alert = await this.alertController.create({
       header: 'Import data',
-      message: 'You already have data. How would you like to handle it?',
+      message,
       cssClass: 'alertMultiStyle',
       backdropDismiss: false,
       animated: true,
@@ -593,7 +615,14 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
         return;
       }
 
-      await this.importDataAlert({ clients: clientsData });
+      const validRowCount = clientsData.reduce(
+        (sum, client) => sum + (client.data?.length ?? 0),
+        0,
+      );
+      await this.importDataAlert(
+        { clients: clientsData },
+        { validRowCount, skippedRows: invalidRows },
+      );
     } catch (err) {
       await this.commonService.dismissLoading();
       this.inputClientData = '';
