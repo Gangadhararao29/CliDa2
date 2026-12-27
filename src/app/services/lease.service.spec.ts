@@ -54,6 +54,77 @@ describe('LeaseService', () => {
       );
       expect(document.update).not.toHaveBeenCalled();
     });
+
+    it('preserves existing lastModifiedOn when preserveTimestamp is true', async () => {
+      const originalTs = 1700000000000;
+      const client = { id: 14, name: 'East Farm', lastModifiedOn: originalTs };
+      document.get.and.resolveTo({ ...client });
+      document.update.and.resolveTo();
+
+      await service.saveLeaseClients(client, { preserveTimestamp: true });
+
+      expect(document.update).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          id: 14,
+          name: 'East Farm',
+          lastModifiedOn: originalTs,
+        }),
+      );
+    });
+  });
+
+  describe('getCurrentLeaseYear', () => {
+    it('returns the previous year on June 30', () => {
+      expect(service.getCurrentLeaseYear(new Date(2025, 5, 30))).toBe(2024);
+    });
+
+    it('rolls over to the current year on July 1', () => {
+      expect(service.getCurrentLeaseYear(new Date(2025, 6, 1))).toBe(2025);
+    });
+  });
+
+  describe('cleanLeaseClients', () => {
+    it('preserves modification timestamps while sorting closedTrans', async () => {
+      const originalTs = 1700000000000;
+      const lease = {
+        id: 21,
+        name: 'West Farm',
+        lastModifiedOn: originalTs,
+        closedTrans: [{ year: 2022 }, { year: 2024 }],
+      };
+      spyOn(service, 'getLeaseClients').and.resolveTo([lease]);
+      document.get.and.resolveTo({ ...lease });
+      document.update.and.resolveTo();
+
+      await service.cleanLeaseClients();
+
+      expect(document.update).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          id: 21,
+          lastPaidYear: 2024,
+          lastModifiedOn: originalTs,
+        }),
+      );
+    });
+  });
+
+  describe('restoreFromCloud', () => {
+    it('preserves cloud timestamps during soft restore', async () => {
+      const cloudTs = 1710000000000;
+      const cloudLease = { id: 31, name: 'Cloud Farm', lastModifiedOn: cloudTs };
+      document.get.and.resolveTo(null);
+      collection.add.and.resolveTo('key');
+
+      await service.restoreFromCloud([cloudLease], false);
+
+      expect(collection.add).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          id: 31,
+          name: 'Cloud Farm',
+          lastModifiedOn: cloudTs,
+        }),
+      );
+    });
   });
 
   describe('upLoadToCloud', () => {

@@ -73,6 +73,11 @@ export class LeasesComponent implements OnInit {
       })
       .catch(() => {
         this.leaseClients = [];
+        this.commonService.presentToast(
+          'Failed to load leases.',
+          'failedToastClass',
+          'alert-outline',
+        );
       });
   }
 
@@ -117,26 +122,32 @@ export class LeasesComponent implements OnInit {
     await alert.present();
   }
 
-  deleteActiveLeaseHandler(index?: number) {
+  async deleteActiveLeaseHandler(index?: number) {
     if (!this.activeLease) return;
-    index =
-      index ?? this.leaseClients.findIndex((x) => x.id == this.activeLease.id);
+    const leaseId = this.activeLease.id;
+    index = index ?? this.leaseClients.findIndex((x) => x.id == leaseId);
 
-    if (index >= 0) {
-      this.leaseClients.splice(index, 1);
-      this.leaseService.deleteLeaseClient(this.activeLease.id);
+    try {
+      await this.leaseService.deleteLeaseClient(leaseId);
+      if (index >= 0) {
+        this.leaseClients.splice(index, 1);
+      }
+
+      this.activeLease = null;
+      this.resetLeaseViewState();
+
+      this.commonService.presentToast(
+        'Lease deleted successfully',
+        'successToastClass',
+        'trash-outline',
+      );
+    } catch {
+      this.commonService.presentToast(
+        'Failed to delete lease.',
+        'failedToastClass',
+        'alert-outline',
+      );
     }
-
-    this.activeLease = null;
-    this.showLeaseCalculatedData = false;
-    this.isNewTransaction = false;
-    this.isHistoryOpen = false;
-
-    this.commonService.presentToast(
-      'Lease deleted successfully',
-      'successToastClass',
-      'trash-outline',
-    );
   }
 
   createLeaseClient(): LeaseClient {
@@ -168,6 +179,64 @@ export class LeasesComponent implements OnInit {
     this.showLeaseCalculatedData = false;
   }
 
+  private computeCalculationResults(
+    lease: LeaseClient,
+  ): { results: Array<CalculationResult>; total: number } | null {
+    if (!lease || !Array.isArray(lease.transactions) || lease.transactions.length === 0) {
+      return null;
+    }
+
+    const acres = Number(lease.acres);
+    if (!Number.isFinite(acres) || acres <= 0 || !lease.endDate) {
+      return null;
+    }
+
+    const results: Array<CalculationResult> = [];
+    let total = 0;
+
+    for (const trxn of lease.transactions) {
+      const amountPerAcre = Number(trxn.amountPerAcre);
+      const interestRate = Number(trxn.interest);
+      if (
+        !Number.isFinite(amountPerAcre) ||
+        !Number.isFinite(interestRate) ||
+        !trxn.startDate
+      ) {
+        return null;
+      }
+
+      const principal = acres * amountPerAcre;
+      const timePeriod = this.calculationService.calculateTimePeriod(
+        trxn.startDate.toString(),
+        lease.endDate.toString(),
+      );
+
+      if (Number.isNaN(timePeriod.tm)) {
+        return null;
+      }
+
+      // Interest = (P * R * T_months) / 100
+      const interest = (principal * interestRate * timePeriod.tm) / 100;
+      const totalAmount = principal + interest;
+
+      results.push({
+        year: this.getYearFromDate(trxn.startDate),
+        principal: principal,
+        amountPerAcre: amountPerAcre,
+        interestRate: interestRate,
+        startDate: trxn.startDate,
+        endDate: lease.endDate,
+        timePeriod: timePeriod,
+        interest: interest,
+        totalAmount: totalAmount,
+      });
+
+      total += totalAmount;
+    }
+
+    return { results, total };
+  }
+
   calculateLease(formRef) {
     if (!formRef.valid) return;
 
@@ -181,47 +250,19 @@ export class LeasesComponent implements OnInit {
       ? Number(formRef.value.lastPaidYear)
       : null;
 
-    const results: Array<CalculationResult> = [];
-    let total = 0;
-
-    for (const trxn of this.activeLease.transactions) {
-      const principal = this.activeLease.acres * trxn.amountPerAcre;
-      const timePeriod = this.calculationService.calculateTimePeriod(
-        trxn.startDate.toString(),
-        this.activeLease.endDate.toString(),
+    const computed = this.computeCalculationResults(this.activeLease);
+    if (!computed) {
+      this.showLeaseCalculatedData = false;
+      this.commonService.presentToast(
+        'End date must be on or after start date.',
+        'failedToastClass',
+        'alert-circle',
       );
-
-      if (Number.isNaN(timePeriod.tm)) {
-        this.showLeaseCalculatedData = false;
-        this.commonService.presentToast(
-          'End date must be on or after start date.',
-          'failedToastClass',
-          'alert-circle',
-        );
-        return;
-      }
-
-      // Interest = (P * R * T_months) / 100
-      const interest = (principal * trxn.interest * timePeriod.tm) / 100;
-      const totalAmount = principal + interest;
-
-      results.push({
-        year: this.getYearFromDate(trxn.startDate),
-        principal: principal,
-        amountPerAcre: trxn.amountPerAcre,
-        interestRate: trxn.interest,
-        startDate: trxn.startDate,
-        endDate: this.activeLease.endDate,
-        timePeriod: timePeriod,
-        interest: interest,
-        totalAmount: totalAmount,
-      });
-
-      total += totalAmount;
+      return;
     }
 
-    this.calculationResults = results;
-    this.finalAmount = total;
+    this.calculationResults = computed.results;
+    this.finalAmount = computed.total;
 
     this.showLeaseCalculatedData = true;
     this.commonService.presentToast(
@@ -229,9 +270,6 @@ export class LeasesComponent implements OnInit {
       'successToastClass',
       'calculator-outline',
     );
-    // this.leaseClients.push(this.activeLease);
-    // this.leaseService.saveLeaseClients(this.activeLease);
-    // this.leaseClients = this.leaseService.getLeaseClients();
   }
 
   cancelTransaction() {
@@ -246,6 +284,13 @@ export class LeasesComponent implements OnInit {
 
   removeTransactionInput(index: number) {
     this.activeLease.transactions.splice(index, 1);
+    this.invalidateCalculations();
+  }
+
+  private invalidateCalculations() {
+    this.calculationResults = [];
+    this.finalAmount = 0;
+    this.showLeaseCalculatedData = false;
   }
 
   determineLastPaidYear() {
@@ -307,6 +352,7 @@ export class LeasesComponent implements OnInit {
         });
       }
     }
+    this.invalidateCalculations();
   }
 
   addTransactionInput() {
@@ -324,50 +370,37 @@ export class LeasesComponent implements OnInit {
       interest: lastTrans?.interest || 1.5,
       startDate: `${lastYear + 1}-07-01`,
     });
+    this.invalidateCalculations();
   }
 
   async finalizePayment() {
     if (!this.activeLease) return;
 
-    if (
-      this.activeLease.transactions.length !== this.calculationResults.length
-    ) {
+    const computed = this.computeCalculationResults(this.activeLease);
+    if (!computed) {
       this.commonService.presentToast(
-        'Error: Calculation mismatch. Please recalculate.',
-        'dangerToastClass',
+        'Error: Invalid lease inputs or dates. Please recalculate.',
+        'failedToastClass',
+        'alert-circle',
       );
       return;
     }
 
-    const matchedPairs: Array<{ trans: any; calculation: CalculationResult }> =
-      [];
-
-    for (let i = 0; i < this.activeLease.transactions.length; i++) {
-      const trans = this.activeLease.transactions[i];
-      const calculation = this.calculationResults[i];
-
-      if (!calculation) {
-        this.commonService.presentToast(
-          'Error: Missing calculated result for transaction. Please recalculate.',
-          'failedToastClass',
-        );
-        return;
-      }
-
-      matchedPairs.push({ trans, calculation });
-    }
+    this.calculationResults = computed.results;
+    this.finalAmount = computed.total;
 
     const nextClosedTrans: ClosedTransaction[] = this.editingMode
       ? []
       : [...(this.activeLease.closedTrans ?? [])];
 
-    matchedPairs.forEach(({ trans, calculation }) => {
+    computed.results.forEach((calculation, i) => {
+      const trans = this.activeLease.transactions[i];
       nextClosedTrans.push({
-        amountPerAcre: trans.amountPerAcre,
-        interestRate: trans.interest,
+        amountPerAcre: Number(trans.amountPerAcre),
+        interestRate: Number(trans.interest),
         startDate: trans.startDate,
         endDate: this.activeLease.endDate,
-        acres: this.activeLease.acres,
+        acres: Number(this.activeLease.acres),
         timePeriod: calculation.timePeriod,
         principal: calculation.principal,
         interest: calculation.interest,

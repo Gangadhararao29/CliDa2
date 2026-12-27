@@ -87,16 +87,20 @@ export class FirebaseService {
       calcLogs = Array.isArray(data['calcLogs']) ? data['calcLogs'] : [];
     }
 
-    const clients = clientsSnap.exists()
+    const hasClientsDoc = clientsSnap.exists();
+    const hasLeasesDoc = leasesSnap.exists();
+    const clients = hasClientsDoc
       ? Object.values(clientsSnap.data() ?? {})
       : [];
-    const leases = leasesSnap.exists()
+    const leases = hasLeasesDoc
       ? Object.values(leasesSnap.data() ?? {})
       : [];
 
     return {
       clients,
       leases,
+      hasClientsDoc,
+      hasLeasesDoc,
       userPreferences,
       logs,
       calcLogs,
@@ -303,9 +307,26 @@ export class FirebaseService {
         const onlineClient = onlineClients.find((c) => c.name === client.name);
         if (!onlineClient) return true;
 
-        if (!client.lastModifiedOn || !onlineClient.lastModifiedOn) return true;
+        const localTs = Number(client.lastModifiedOn);
+        const onlineTs = Number(onlineClient.lastModifiedOn);
+        const hasLocalTs = Number.isFinite(localTs) && localTs > 0;
+        const hasOnlineTs = Number.isFinite(onlineTs) && onlineTs > 0;
 
-        return client.lastModifiedOn > onlineClient.lastModifiedOn;
+        if (hasLocalTs && hasOnlineTs) {
+          return localTs > onlineTs;
+        }
+        if (hasLocalTs && !hasOnlineTs) {
+          return true;
+        }
+        if (!hasLocalTs && hasOnlineTs) {
+          // Preserve timestamped cloud record over legacy untimestamped local record.
+          return false;
+        }
+
+        return (
+          JSON.stringify(client.data ?? []) !==
+          JSON.stringify(onlineClient.data ?? [])
+        );
       }),
     );
 
@@ -317,12 +338,20 @@ export class FirebaseService {
         const onlineLease = onlineLeases.find((l) => l.id == lease.id);
         if (!onlineLease) return true;
 
-        if (lease.lastModifiedOn || onlineLease.lastModifiedOn) {
-          return (
-            !lease.lastModifiedOn ||
-            !onlineLease.lastModifiedOn ||
-            lease.lastModifiedOn > onlineLease.lastModifiedOn
-          );
+        const localTs = Number(lease.lastModifiedOn);
+        const onlineTs = Number(onlineLease.lastModifiedOn);
+        const hasLocalTs = Number.isFinite(localTs) && localTs > 0;
+        const hasOnlineTs = Number.isFinite(onlineTs) && onlineTs > 0;
+
+        if (hasLocalTs && hasOnlineTs) {
+          return localTs > onlineTs;
+        }
+        if (hasLocalTs && !hasOnlineTs) {
+          return true;
+        }
+        if (!hasLocalTs && hasOnlineTs) {
+          // Preserve timestamped cloud record over legacy untimestamped local record.
+          return false;
         }
 
         const hasSamePaidYear =

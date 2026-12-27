@@ -105,19 +105,43 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   loadDashboardData() {
-    this.dataBaseService.getAllClientsDataWithKeys().then((res) => {
-      this.totalClients = this.filterOpenData(res);
-      this.totalArray = [];
-      this.getTotalArray(this.totalClients);
-      this.sortByPrincipal(this.principalGridIcon === 'arrow-down-outline');
-      this.sortByTimePeriod(this.timeGridIcon === 'arrow-down-outline');
-      this.sortByTopEarnings(this.topEarGridIcon === 'arrow-down-outline');
-      this.hideSkeletonText = true;
-    });
+    this.dataBaseService
+      .getAllClientsDataWithKeys()
+      .then((res) => {
+        this.totalClients = this.filterOpenData(res);
+        this.totalArray = [];
+        this.getTotalArray(this.totalClients);
+        this.sortByPrincipal(this.principalGridIcon === 'arrow-down-outline');
+        this.sortByTimePeriod(this.timeGridIcon === 'arrow-down-outline');
+        this.sortByTopEarnings(this.topEarGridIcon === 'arrow-down-outline');
+        this.hideSkeletonText = true;
+      })
+      .catch((err) => {
+        console.error('Error loading dashboard clients:', err);
+        this.totalClients = [];
+        this.totalArray = [];
+        this.hideSkeletonText = true;
+        this.commonService.presentToast(
+          'Failed to load clients data.',
+          'failedToastClass',
+          'alert-outline',
+        );
+      });
 
-    this.leaseService.getLeaseClients().then((leases) => {
-      this.leaseClients = leases;
-    });
+    this.leaseService
+      .getLeaseClients()
+      .then((leases) => {
+        this.leaseClients = leases;
+      })
+      .catch((err) => {
+        console.error('Error loading dashboard leases:', err);
+        this.leaseClients = [];
+        this.commonService.presentToast(
+          'Failed to load leases data.',
+          'failedToastClass',
+          'alert-outline',
+        );
+      });
   }
 
   trackData(index, client) {

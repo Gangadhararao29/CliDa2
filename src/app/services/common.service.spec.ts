@@ -57,4 +57,30 @@ describe('CommonService', () => {
       });
     });
   });
+
+  describe('loading concurrency', () => {
+    it('keeps the loading overlay visible until all overlapping calls dismiss', async () => {
+      const fakeLoading = jasmine.createSpyObj('HTMLIonLoadingElement', [
+        'present',
+        'dismiss',
+      ]);
+      fakeLoading.present.and.resolveTo();
+      fakeLoading.dismiss.and.resolveTo(true);
+
+      const loadingController = (service as any).loadingController;
+      spyOn(loadingController, 'create').and.resolveTo(fakeLoading);
+
+      await service.presentLoading('First');
+      await service.presentLoading('Second');
+
+      expect(loadingController.create).toHaveBeenCalledTimes(1);
+      expect(fakeLoading.message).toBe('Second');
+
+      await service.dismissLoading();
+      expect(fakeLoading.dismiss).not.toHaveBeenCalled();
+
+      await service.dismissLoading();
+      expect(fakeLoading.dismiss).toHaveBeenCalledTimes(1);
+    });
+  });
 });

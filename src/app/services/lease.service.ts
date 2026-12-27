@@ -39,7 +39,7 @@ export class LeaseService {
         const sorted = [...lease.closedTrans].sort((a, b) => b.year - a.year);
         lease.closedTrans = sorted;
         lease.lastPaidYear = sorted[0].year;
-        await this.saveLeaseClients(lease);
+        await this.saveLeaseClients(lease, { preserveTimestamp: true });
       }
     } catch (e) {
       console.error('Error cleaning lease clients:', e);
@@ -47,12 +47,17 @@ export class LeaseService {
     }
   }
 
-  async saveLeaseClients(client) {
+  async saveLeaseClients(
+    client,
+    options?: { preserveTimestamp?: boolean },
+  ) {
     try {
-      const payload = {
-        ...client,
-        lastModifiedOn: Date.now(),
-      };
+      const payload = options?.preserveTimestamp
+        ? { ...client }
+        : {
+            ...client,
+            lastModifiedOn: Date.now(),
+          };
       const existing = await this.db
         .collection(LEASE_COLLECTION)
         .doc({ id: payload.id })
@@ -105,7 +110,7 @@ export class LeaseService {
     }
     if (cloudData.length === 0) return;
     for (const record of cloudData) {
-      await this.saveLeaseClients(record);
+      await this.saveLeaseClients(record, { preserveTimestamp: true });
     }
   }
 }
