@@ -2,14 +2,13 @@ import {
   Component,
   EventEmitter,
   Input,
+  OnDestroy,
   Output,
   ViewChild,
 } from '@angular/core';
-import * as sampleData from '../../../assets/clientsData.json';
 import { DataBaseService } from '../../services/data-base.service';
 import { LeaseService } from '../../services/lease.service';
 import { LocalStorageUtils, localStorConsts } from '../../shared/local-storage';
-import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { CommonService } from '../../services/common.service';
 
@@ -19,18 +18,25 @@ import { CommonService } from '../../services/common.service';
   styleUrls: ['./intro.component.scss'],
   standalone: false,
 })
-export class IntroComponent {
+export class IntroComponent implements OnDestroy {
   @ViewChild('creditDebitList') creditDebitList;
   @Output() reloadClientList = new EventEmitter();
   @Input() theme: string;
+  private scrollTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private alertController: AlertController,
     private dataBaseService: DataBaseService,
     private leaseService: LeaseService,
     private commonService: CommonService,
-    private router: Router,
   ) {}
+
+  ngOnDestroy() {
+    if (this.scrollTimeout !== null) {
+      clearTimeout(this.scrollTimeout);
+      this.scrollTimeout = null;
+    }
+  }
 
   async loadSampleData() {
     if (document.activeElement instanceof HTMLElement) {
@@ -63,18 +69,29 @@ export class IntroComponent {
   }
 
   private async confirmLoadSampleData() {
-    const data = sampleData['default'];
-    await this.dataBaseService.loadSampleData(data.clients);
-    await this.leaseService.restoreFromCloud(data.leases);
-    LocalStorageUtils.setItem(localStorConsts.logs, data.logs || []);
-    this.reloadClientList.emit(true);
-    setTimeout(() => {
-      this.creditDebitList.nativeElement.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
+    try {
+      const response = await fetch('assets/clientsData.json');
+      if (!response.ok) {
+        throw new Error(`Failed to fetch demo data (${response.status})`);
+      }
+      const data = await response.json();
+      await this.dataBaseService.loadSampleData(data.clients);
+      await this.leaseService.restoreFromCloud(data.leases);
+      LocalStorageUtils.setItem(localStorConsts.logs, data.logs || []);
+      this.reloadClientList.emit(true);
+      this.scrollTimeout = setTimeout(() => {
+        this.creditDebitList?.nativeElement?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
       });
-      // this.router.navigate(['/clients-list']);
-    });
-    this.commonService.presentToast('Sample Data loaded Successfully');
+      this.commonService.presentToast('Sample data loaded successfully');
+    } catch {
+      this.commonService.presentToast(
+        'Failed to load sample data.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    }
   }
 }

@@ -14,12 +14,20 @@ export class LeaseService {
     this.db.config.debug = false;
   }
 
+  getCurrentLeaseYear(referenceDate: Date = new Date()): number {
+    // Lease year starts July 1 (month index 6 in JS).
+    return referenceDate.getMonth() < 6
+      ? referenceDate.getFullYear() - 1
+      : referenceDate.getFullYear();
+  }
+
   async getLeaseClients() {
     try {
-      return await this.db.collection(LEASE_COLLECTION).get();
+      const result = await this.db.collection(LEASE_COLLECTION).get();
+      return Array.isArray(result) ? result : [];
     } catch (e) {
       console.error('Error getting lease clients:', e);
-      return [];
+      throw e;
     }
   }
 
@@ -28,31 +36,38 @@ export class LeaseService {
       const leases = await this.getLeaseClients();
       for (const lease of leases) {
         if (!lease?.closedTrans?.length) continue;
-        lease.closedTrans = lease.closedTrans.sort((a, b) => b.year - a.year);
-        lease.lastPaidYear = lease.closedTrans[0].year;
+        const sorted = [...lease.closedTrans].sort((a, b) => b.year - a.year);
+        lease.closedTrans = sorted;
+        lease.lastPaidYear = sorted[0].year;
         await this.saveLeaseClients(lease);
       }
     } catch (e) {
       console.error('Error cleaning lease clients:', e);
+      throw e;
     }
   }
 
   async saveLeaseClients(client) {
     try {
+      const payload = {
+        ...client,
+        lastModifiedOn: Date.now(),
+      };
       const existing = await this.db
         .collection(LEASE_COLLECTION)
-        .doc({ id: client.id })
+        .doc({ id: payload.id })
         .get();
       if (existing) {
         await this.db
           .collection(LEASE_COLLECTION)
-          .doc({ id: client.id })
-          .update(client);
+          .doc({ id: payload.id })
+          .update(payload);
       } else {
-        await this.db.collection(LEASE_COLLECTION).add(client);
+        await this.db.collection(LEASE_COLLECTION).add(payload);
       }
     } catch (e) {
       console.error('Error saving lease client:', e);
+      throw e;
     }
   }
 
@@ -61,6 +76,7 @@ export class LeaseService {
       await this.db.collection(LEASE_COLLECTION).doc({ id }).delete();
     } catch (e) {
       console.error('Error deleting lease client:', e);
+      throw e;
     }
   }
 
@@ -82,11 +98,12 @@ export class LeaseService {
   }
 
   async restoreFromCloud(cloudData: Array<any>, replaceStatus = false) {
-    if (!Array.isArray(cloudData) || cloudData.length === 0) return;
+    if (!Array.isArray(cloudData)) return;
     if (replaceStatus) {
       await this.db.collection(LEASE_COLLECTION).set(cloudData);
       return;
     }
+    if (cloudData.length === 0) return;
     for (const record of cloudData) {
       await this.saveLeaseClients(record);
     }

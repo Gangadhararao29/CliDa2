@@ -35,6 +35,8 @@ export class EditDetailsPage {
   };
   sliderValue: number = 50; // percentage (0-100)
   private commentHeightTimeout: any;
+  private redirectTimeout: any;
+  private splitTotal = 0;
   constructor(
     private activatedRoute: ActivatedRoute,
     public alertController: AlertController,
@@ -45,19 +47,52 @@ export class EditDetailsPage {
 
   ionViewWillEnter() {
     this.theme = this.commonService.getTheme();
+    this.splitMode = false;
+    this.renameAllRecords = true;
+    this.splitAmounts = { first: 0, second: 0 };
+    this.sliderValue = 50;
+    this.splitTotal = 0;
     const params = this.activatedRoute.snapshot.params;
     this.clientKey = params.key;
     this.clientRecordId = params.clientId;
 
-    this.dataBaseService.getClientByKey(params.key).then((record) => {
-      this.clientData = record;
-      this.clientName = record.name;
-      this.clientRecordIndex = record.data.findIndex(
-        (row) => row.id == params.clientId,
-      );
-      this.clientRecord = { ...this.clientData.data[this.clientRecordIndex] };
-      this.setCommentHeight();
-    });
+    this.dataBaseService
+      .getClientByKey(params.key)
+      .then((record) => {
+        if (!record || !Array.isArray(record.data)) {
+          this.commonService.presentToast(
+            'Client record not found.',
+            'failedToastClass',
+            'alert-outline',
+          );
+          this.router.navigate(['clients-list']);
+          return;
+        }
+        this.clientData = record;
+        this.clientName = record.name;
+        this.clientRecordIndex = record.data.findIndex(
+          (row) => row.id == params.clientId,
+        );
+        if (this.clientRecordIndex === -1) {
+          this.commonService.presentToast(
+            'Transaction not found.',
+            'failedToastClass',
+            'alert-outline',
+          );
+          this.router.navigate(['clients-list', 'client-details', this.clientKey]);
+          return;
+        }
+        this.clientRecord = { ...this.clientData.data[this.clientRecordIndex] };
+        this.setCommentHeight();
+      })
+      .catch(() => {
+        this.commonService.presentToast(
+          'Failed to load client details.',
+          'failedToastClass',
+          'alert-outline',
+        );
+        this.router.navigate(['clients-list']);
+      });
   }
 
   setCommentHeight() {
@@ -71,11 +106,11 @@ export class EditDetailsPage {
 
   ionViewWillLeave() {
     clearTimeout(this.commentHeightTimeout);
+    clearTimeout(this.redirectTimeout);
   }
 
   getCommentHeight(event) {
-    event.target.style.height = 0;
-    event.target.style.height = `${event.target.scrollHeight}px`;
+    this.commonService.getCommentHeight(event);
   }
 
   changeRadio(event) {
@@ -100,11 +135,8 @@ export class EditDetailsPage {
     this.splitMode = !this.splitMode;
 
     if (this.splitMode) {
-      // initialize slider to 50% and split amounts to equal halves
-      this.sliderValue = 50;
-      const half = Math.round((total / 2) * 100) / 100;
-      this.splitAmounts.first = half;
-      this.splitAmounts.second = half;
+      this.splitTotal = total;
+      this.onSliderChange(50, total);
     }
   }
 
@@ -159,8 +191,7 @@ export class EditDetailsPage {
           text: 'Save',
           cssClass: 'bg-success',
           handler: () => {
-            this.commonService.presentLoading('Saving...', 1000);
-            this.saveRecord(formRef.value);
+            void this.saveRecord(formRef.value);
           },
         },
         {
@@ -174,7 +205,9 @@ export class EditDetailsPage {
   }
 
   async splitRecord(formData) {
-    const total = Math.abs(this.clientRecord.principal || 0);
+    const total = Math.abs(
+      this.splitTotal || Number(formData.principal) || this.clientRecord.principal || 0,
+    );
     const first = Number(this.splitAmounts.first);
     const second = Number(this.splitAmounts.second);
     const sum = first + second;
@@ -189,7 +222,7 @@ export class EditDetailsPage {
       return;
     }
 
-    if (formData.userName != this.clientName) {
+    if ((formData.userName ?? '').trim().toLowerCase() !== (this.clientName ?? '').trim().toLowerCase()) {
       this.commonService.presentToast(
         'Please save name changes before splitting this record.',
         'failedToastClass',
@@ -213,23 +246,33 @@ export class EditDetailsPage {
       comments: formData.comments,
     };
 
-    await this.commonService.presentLoading('Splitting record...', 1000);
-    await this.dataBaseService.saveClientRecord(
-      currentPayload,
-      this.clientData,
-    );
-    await this.dataBaseService.createDataRecords({
-      name: formData.userName,
-      data: [secondRecord],
-    });
+    await this.commonService.presentLoading('Splitting record...');
+    try {
+      await this.dataBaseService.saveClientRecord(
+        currentPayload,
+        this.clientData,
+      );
+      await this.dataBaseService.createDataRecords({
+        name: formData.userName,
+        data: [secondRecord],
+      });
 
-    this.commonService.presentToast(
-      'The record has been split into two entries.',
-      'successToastClass',
-      'checkmark-circle',
-    );
+      this.commonService.presentToast(
+        'The record has been split into two entries.',
+        'successToastClass',
+        'checkmark-circle',
+      );
 
-    this.router.navigate(['clients-list', 'client-details', this.clientKey]);
+      this.router.navigate(['clients-list', 'client-details', this.clientKey]);
+    } catch {
+      this.commonService.presentToast(
+        'Failed to split record.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
+    }
   }
 
   generatePayload(record) {
@@ -254,50 +297,64 @@ export class EditDetailsPage {
     };
   }
 
-  saveRecord(formData) {
+  async saveRecord(formData) {
     if (this.splitMode) {
-      this.splitRecord(formData);
+      await this.splitRecord(formData);
       return;
     }
 
     const payload = this.generatePayload(formData);
+    const isRename =
+      (formData.userName ?? '').trim().toLowerCase() !==
+      (this.clientName ?? '').trim().toLowerCase();
 
-    if (formData.userName != this.clientName) {
-      payload['renameAllRecords'] = this.renameAllRecords;
-
-      this.dataBaseService
-        .handleRecordTransfer(payload, this.clientData)
-        .then((res) => {
-          this.responseHandler(res?.data ?? res);
-        });
-    } else {
-      this.dataBaseService
-        .saveClientRecord(payload, this.clientData)
-        .then((res) => {
-          this.responseHandler(res?.data ?? res);
-        });
+    await this.commonService.presentLoading('Saving...');
+    try {
+      let res: any;
+      if (isRename) {
+        payload['renameAllRecords'] = this.renameAllRecords;
+        res = await this.dataBaseService.handleRecordTransfer(
+          payload,
+          this.clientData,
+        );
+      } else {
+        res = await this.dataBaseService.saveClientRecord(
+          payload,
+          this.clientData,
+        );
+      }
+      this.responseHandler(res?.data ?? res);
+    } catch {
+      this.commonService.presentToast(
+        'Failed to save changes.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
     }
   }
 
   responseHandler(records) {
+    clearTimeout(this.redirectTimeout);
     if (records?.data?.length) {
-      setTimeout(() => {
+      this.redirectTimeout = setTimeout(() => {
         this.commonService.presentToast(
-          'Your changes have been saved successfully.<br>Redirecting to the Client Details tab.',
+          'Your changes have been saved successfully.\nRedirecting to the Client Details tab.',
         );
         this.router.navigate([
           'clients-list',
           'client-details',
           this.clientKey,
         ]);
-      }, 1000);
+      }, 300);
     } else {
-      setTimeout(() => {
+      this.redirectTimeout = setTimeout(() => {
         this.commonService.presentToast(
-          'Your changes have been saved successfully.<br>Redirecting to the Clients List tab.',
+          'Your changes have been saved successfully.\nRedirecting to the Clients List tab.',
         );
         this.router.navigate(['clients-list']);
-      }, 1000);
+      }, 300);
     }
   }
 

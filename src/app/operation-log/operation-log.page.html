@@ -125,9 +125,8 @@
 
             <div class="text-success fw-bold mt-1">
               @for (record of log.bulkData.data; track $index) {
-              @let amount = log.operation == 'bulk approve' ? record.closedAmount : record.principal;
-              {{ $first ? '' : amount >= 0 ? ' + ' : ' - ' }}{{ amount > 0 ? amount.toFixed() : (-1 * amount).toFixed()
-              }}
+              @let amount = (log.operation == 'bulk approve' ? record.closedAmount : record.principal) ?? 0;
+              {{ $first ? (amount < 0 ? '-' : '') : (amount >= 0 ? ' + ' : ' - ') }}{{ (amount >= 0 ? amount : -amount).toFixed() }}
               }
             </div>
 

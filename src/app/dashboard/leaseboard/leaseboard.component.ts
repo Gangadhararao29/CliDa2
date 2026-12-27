@@ -52,13 +52,15 @@ export class LeaseboardComponent implements OnChanges {
     });
 
     this.leaseClients?.forEach((client) => {
-      client.closedTrans.sort((a, b) => b.year - a.year);
-      if (client.closedTrans.length > 0) {
+      const sortedClosedTrans = [...(client.closedTrans ?? [])].sort(
+        (a, b) => b.year - a.year,
+      );
+      if (sortedClosedTrans.length > 0) {
         let isIncluded = false;
-        let lastAmountPerAcre = client.closedTrans[0].amountPerAcre || 30000;
+        const lastAmountPerAcre = sortedClosedTrans[0].amountPerAcre || 30000;
 
         summaries.forEach((s) => {
-          const trans = client.closedTrans.find((t) => t.year == s.year);
+          const trans = sortedClosedTrans.find((t) => t.year == s.year);
           if (trans) {
             isIncluded = true;
             s.totalAcres += client.acres || 0;

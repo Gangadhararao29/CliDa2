@@ -14,7 +14,7 @@
     </div>
 
     <div class="form-floating">
-      <input type="number" class="form-control darkInput" id="closedAmount" [ngModel]="
+      <input type="number" step="any" class="form-control darkInput" id="closedAmount" [ngModel]="
           (data?.principal + calculateInterest(data, today)).toFixed(2)
         " name="closedAmount" (input)="calculateClosedDetails($event, data, closedOn)" #closedAmount="ngModel" required
         [class.is-valid]="closedAmount.valid" [class.is-invalid]="closedAmount.invalid && formRef.submitted" />
@@ -26,7 +26,7 @@
     </div>
 
     <div *ngIf="!hideApprovedControls" class="d-flex flex-column gap-2 mt-2">
-      <ion-checkbox labelPlacement="end" id="updateComments" name="updateComments" [ngModel]="true" ngModel>
+      <ion-checkbox labelPlacement="end" id="updateComments" name="updateComments" [ngModel]="true">
         <span class="ion-text-wrap">Update comments</span>
       </ion-checkbox>
       <ion-checkbox labelPlacement="end" id="closeCurrentRecord" name="closeCurrentRecord" [ngModel]="false"
@@ -40,7 +40,7 @@
     </div>
   </div>
 
-  <ion-button class="m-2" type="submit" color="success" [disabled]="data?.closedOn" (click)="(formRef.valid)"
+  <ion-button class="m-2" type="submit" color="success" [disabled]="data?.closedOn"
     expand="block">
     Add payment
   </ion-button>

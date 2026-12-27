@@ -17,33 +17,58 @@ export const localStorConsts = {
   lastCloudSync: 'lastCloudSync',
   autoBackupSettings: 'autoBackupSettings',
   lastAutoBackup: 'lastAutoBackup',
+  deviceId: 'clida_device_id',
 } as const;
 
 // Utility functions for localStorage
 export class LocalStorageUtils {
   static getItem<T = any>(key: string): T | null {
-    const item = localStorage.getItem(key);
-    if (item === null) return null;
     try {
-      return JSON.parse(item);
+      const item = localStorage.getItem(key);
+      if (item === null) return null;
+      return JSON.parse(item) as T;
     } catch {
-      return item as T;
+      return null;
     }
   }
 
   static setItem(key: string, value: any): void {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+      if (value === undefined) {
+        localStorage.removeItem(key);
+        return;
+      }
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
   }
 
   static removeItem(key: string): void {
-    localStorage.removeItem(key);
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore storage access errors
+    }
   }
 
   static getStringItem(key: string): string | null {
-    return localStorage.getItem(key);
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
   }
 
-  static setStringItem(key: string, value: string): void {
-    localStorage.setItem(key, value);
+  static setStringItem(key: string, value: string | null | undefined): void {
+    try {
+      if (value === null || value === undefined) {
+        localStorage.removeItem(key);
+        return;
+      }
+      localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
   }
 }

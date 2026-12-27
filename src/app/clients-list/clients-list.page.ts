@@ -36,7 +36,10 @@ export class ClientsListPage implements OnDestroy {
     private alertController: AlertController,
     private dataBaseService: DataBaseService,
     private commonService: CommonService,
-  ) {
+  ) {}
+
+  ionViewDidEnter() {
+    this.backButtonSub?.unsubscribe();
     this.backButtonSub = this.platform.backButton.subscribeWithPriority(
       -1,
       () => {
@@ -47,18 +50,23 @@ export class ClientsListPage implements OnDestroy {
     );
   }
 
+  ionViewWillLeave() {
+    this.backButtonSub?.unsubscribe();
+  }
+
   ngOnDestroy() {
     this.backButtonSub?.unsubscribe();
   }
 
   async backButtonAction() {
-    const alert = await this.alertController.getTop();
+    const existingAlert = await this.alertController.getTop();
+    const currentPath = this.router.url.split('?')[0];
 
-    if (alert) {
-      await alert.dismiss();
-    } else if (this.router.url === '/clients-list') {
-      const alert = await this.getCloseAlert();
-      await alert.present();
+    if (existingAlert) {
+      await existingAlert.dismiss();
+    } else if (currentPath === '/clients-list') {
+      const closeAlert = await this.getCloseAlert();
+      await closeAlert.present();
     } else {
       this.router.navigate(['/clients-list']);
     }
@@ -67,49 +75,62 @@ export class ClientsListPage implements OnDestroy {
   ionViewWillEnter() {
     this.hideSkeletonText = false;
     this.theme = this.commonService.getTheme();
+    const savedTab = LocalStorageUtils.getStringItem(localStorConsts.tabSection);
     this.tabSection =
-      LocalStorageUtils.getStringItem(localStorConsts.tabSection) || 'credits';
+      savedTab === 'credits' || savedTab === 'debits' || savedTab === 'leases'
+        ? savedTab
+        : 'credits';
     this.getDisplayData();
   }
 
   getDisplayData(event?: any) {
-    this.dataBaseService.getAllClientsDataWithKeys().then((data: any[]) => {
-      this.isDataEmpty = data.length == 0;
-      const nextDebitData: any[] = [];
-      const nextCreditData: any[] = [];
+    this.dataBaseService
+      .getAllClientsDataWithKeys()
+      .then((data: any[]) => {
+        const list = Array.isArray(data) ? data : [];
+        this.isDataEmpty = list.length == 0;
+        const nextDebitData: any[] = [];
+        const nextCreditData: any[] = [];
 
-      data.forEach((client: any) => {
-        const name = client.data.name;
-        const key = client.key;
-        const tempDebitData: any[] = [];
-        const tempCreditData: any[] = [];
-        client.data.data.forEach((record: any) => {
-          if (record.principal < 0) {
-            tempDebitData.push(record);
-          } else {
-            tempCreditData.push(record);
+        list.forEach((client: any) => {
+          const name = client?.data?.name;
+          const key = client?.key;
+          const records = Array.isArray(client?.data?.data)
+            ? client.data.data
+            : [];
+          const tempDebitData: any[] = [];
+          const tempCreditData: any[] = [];
+          records.forEach((record: any) => {
+            if (Number(record?.principal) < 0) {
+              tempDebitData.push(record);
+            } else {
+              tempCreditData.push(record);
+            }
+          });
+          if (tempDebitData.length) {
+            nextDebitData.push({ key, data: { name, data: tempDebitData } });
+          }
+          if (tempCreditData.length) {
+            nextCreditData.push({ key, data: { name, data: tempCreditData } });
           }
         });
-        if (tempDebitData.length) {
-          nextDebitData.push({ key, data: { name, data: tempDebitData } });
-        }
-        if (tempCreditData.length) {
-          nextCreditData.push({ key, data: { name, data: tempCreditData } });
-        }
-      });
-      this.debitData = nextDebitData;
-      this.creditData = nextCreditData;
-      this.hideSkeletonText = true;
+        this.debitData = nextDebitData;
+        this.creditData = nextCreditData;
+        this.hideSkeletonText = true;
 
-      if (event) {
-        event.target.complete();
-        this.commonService.presentToast(
-          'List refreshed',
-          'successToastClass',
-          'refresh-outline',
-        );
-      }
-    });
+        if (event) {
+          event.target?.complete();
+          this.commonService.presentToast(
+            'List refreshed',
+            'successToastClass',
+            'refresh-outline',
+          );
+        }
+      })
+      .catch(() => {
+        this.hideSkeletonText = true;
+        event?.target?.complete();
+      });
   }
 
   toggleSearch() {
@@ -145,15 +166,18 @@ export class ClientsListPage implements OnDestroy {
 
   async handleRefresh(event: any) {
     if (this.tabSection == 'leases') {
-      if (this.leaseCalculator) {
-        await this.leaseCalculator.getLeaseClients();
+      try {
+        if (this.leaseCalculator) {
+          await this.leaseCalculator.getLeaseClients();
+        }
+        this.commonService.presentToast(
+          'Leases list refreshed',
+          'successToastClass',
+          'refresh-outline',
+        );
+      } finally {
+        event.target?.complete();
       }
-      event.target.complete();
-      this.commonService.presentToast(
-        'Leases list refreshed',
-        'successToastClass',
-        'refresh-outline',
-      );
       return;
     }
     this.getDisplayData(event);
@@ -164,12 +188,12 @@ export class ClientsListPage implements OnDestroy {
       case 'debits':
         this.tabSection = 'debits';
         break;
-      case 'credits':
-        this.tabSection = 'credits';
-        break;
       case 'leases':
-      default:
         this.tabSection = 'leases';
+        break;
+      case 'credits':
+      default:
+        this.tabSection = 'credits';
         break;
     }
 
@@ -180,6 +204,6 @@ export class ClientsListPage implements OnDestroy {
   }
 
   initNewLease() {
-    this.leaseCalculator.initNewLease();
+    this.leaseCalculator?.initNewLease();
   }
 }

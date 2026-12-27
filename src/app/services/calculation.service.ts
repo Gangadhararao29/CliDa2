@@ -12,9 +12,25 @@ export class CalculationService {
 
   constructor() {}
 
+  private parseLocalDate(value: string | Date): Date {
+    if (value instanceof Date) {
+      return value;
+    }
+    if (typeof value === 'string') {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+      if (match) {
+        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      }
+    }
+    return new Date(value);
+  }
+
   calculateTimePeriod(startDate, endDate = this.today) {
-    const sd = new Date(startDate);
-    const ed = new Date(endDate);
+    const sd = this.parseLocalDate(startDate);
+    const ed = this.parseLocalDate(endDate);
+    if (Number.isNaN(sd.getTime()) || Number.isNaN(ed.getTime())) {
+      return { d: NaN, m: NaN, y: NaN, tm: NaN };
+    }
     const d1 = sd.getDate();
     const m1 = sd.getMonth() + 1;
     const y1 = sd.getFullYear();
@@ -42,34 +58,54 @@ export class CalculationService {
   }
 
   calculateTotalInterest(data, endDate = this.today, ci = 3) {
+    const principal = Number(data?.principal);
+    const rate = Number(data?.rate);
+    const compoundingInterval = Number(ci);
+
+    if (
+      !Number.isFinite(principal) ||
+      !Number.isFinite(rate) ||
+      !Number.isFinite(compoundingInterval) ||
+      compoundingInterval <= 0
+    ) {
+      return [
+        {
+          start: 0,
+          end: 0,
+          principal: Number.isFinite(principal) ? principal : 0,
+          intAmt: 0,
+        },
+      ];
+    }
+
     let { tm } = this.calculateTimePeriod(data.startDate, endDate);
     if (Number.isNaN(tm)) {
       return [
         {
           start: 0,
           end: 0,
-          principal: data.principal,
+          principal,
           intAmt: 0,
         },
       ];
     }
 
-    let runningPrincipal = data.principal;
+    let runningPrincipal = principal;
     let start = 0;
     const resultArray = [];
-    while (tm > ci * 12) {
-      tm -= ci * 12;
-      const intAmt = runningPrincipal * data.rate * 0.12 * ci;
+    while (tm > compoundingInterval * 12) {
+      tm -= compoundingInterval * 12;
+      const intAmt = runningPrincipal * rate * 0.12 * compoundingInterval;
       resultArray.push({
         start,
-        end: start + ci,
+        end: start + compoundingInterval,
         principal: runningPrincipal,
         intAmt,
       });
       runningPrincipal += intAmt;
-      start += ci;
+      start += compoundingInterval;
     }
-    const remInt = (runningPrincipal * data.rate * tm) / 100.0;
+    const remInt = (runningPrincipal * rate * tm) / 100.0;
     resultArray.push({
       start,
       end: Number((start + tm / 12.0).toFixed(2)),

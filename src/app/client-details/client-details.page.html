@@ -146,7 +146,7 @@
         </ion-item>
         }
 
-        <ion-item *ngIf="isOldStyle" color="light" class="rounded text-center m-2" routerLink="/clients-list/add-client"
+        <ion-item *ngIf="isOldStyle && !clientNotFound" color="light" class="rounded text-center m-2" routerLink="/clients-list/add-client"
           [queryParams]="{name:client?.name}"><ion-label class="text-danger fw-bolder">
             + Add new record
           </ion-label>

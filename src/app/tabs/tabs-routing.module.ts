@@ -70,7 +70,7 @@ const routes: Routes = [
       },
       {
         path: 'calculator',
-        redirectTo: 'calculator/MHww', // '0' encoded in base64 for fallback
+        redirectTo: 'calculator/MHww', // '0|0' encoded in base64 for fallback
       },
       {
         path: 'calculator2',
@@ -116,7 +116,7 @@ const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: '/clients-list',
+    redirectTo: '/dashboard',
     pathMatch: 'full',
   },
 ];

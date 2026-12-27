@@ -8,7 +8,7 @@ import { AlertController } from '@ionic/angular';
   standalone: false,
 })
 export class SummaryTableComponent {
-  @Input() selectedChips: any;
+  @Input() selectedChips: any[] = [];
   @Input() bulkApproveHandler: () => void;
   @Input() bulkDeleteHandler: () => void;
   @Input() bulkShareHandler: () => void;
@@ -46,7 +46,7 @@ export class SummaryTableComponent {
         {
           text: 'Approve All',
           cssClass: 'bg-success',
-          handler: () => this.bulkApproveHandler(),
+          handler: () => this.bulkApproveHandler?.(),
         },
         {
           text: 'Cancel',
@@ -68,7 +68,7 @@ export class SummaryTableComponent {
         {
           text: 'Delete All',
           cssClass: 'bg-danger',
-          handler: () => this.bulkDeleteHandler(),
+          handler: () => this.bulkDeleteHandler?.(),
         },
         {
           text: 'Cancel',
@@ -81,6 +81,6 @@ export class SummaryTableComponent {
 
   bulkShare() {
     if (this.selectedChips.length === 0) return;
-    this.bulkShareHandler();
+    this.bulkShareHandler?.();
   }
 }

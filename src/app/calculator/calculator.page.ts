@@ -28,6 +28,8 @@ export class CalculatorPage {
   theme: string;
   calcsHistory = [];
   presentObj = { data: [] } as any;
+  private autoSubmitTimeout: ReturnType<typeof setTimeout> | null = null;
+  private resetTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private activatedRoute: ActivatedRoute,
@@ -61,24 +63,31 @@ export class CalculatorPage {
         compInt: 3,
       };
 
-      setTimeout(() => {
-        if (this.showCalculatedData == false) this.form.ngSubmit.emit();
+      this.autoSubmitTimeout = setTimeout(() => {
+        if (this.showCalculatedData == false && this.form) {
+          this.form.ngSubmit.emit();
+        }
       });
     } else if (params.length == 2 && params[0] != '0' && params[1] != '0') {
       const clientID = params[0];
       const recordId = params[1];
 
-      this.dataBaseService.getClientByKey(clientID).then((res) => {
-        if (!res) return;
-        this.presentObj = res;
-        const found = res.data?.find((record) => record.id == recordId);
-        this.linkData = found ? { ...found } : { timePeriod: { d: null, m: null, y: null } };
-        this.linkData.name = res.name;
-        this.linkData.endDate =
-          this.linkData.closedOn || this.commonService.today;
-        this.linkData.timePeriodType = 'dates';
-        this.linkData.compInt = 3;
-      });
+      this.dataBaseService
+        .getClientByKey(clientID)
+        .then((res) => {
+          if (!res) return;
+          this.presentObj = res;
+          const found = res.data?.find((record) => record.id == recordId);
+          this.linkData = found
+            ? { ...found }
+            : { timePeriod: { d: null, m: null, y: null } };
+          this.linkData.name = res.name;
+          this.linkData.endDate =
+            this.linkData.closedOn || this.commonService.today;
+          this.linkData.timePeriodType = 'dates';
+          this.linkData.compInt = 3;
+        })
+        .catch(() => {});
     } else {
       this.linkData.endDate = this.commonService.today;
       this.linkData.timePeriodType = 'dates';
@@ -104,19 +113,26 @@ export class CalculatorPage {
     this.showCalculatedData = false;
   }
 
-  generateTmFromPeriod(): number {
-    if (
-      this.timePeriodObject.d ||
-      this.timePeriodObject.m ||
-      this.timePeriodObject.y
-    ) {
-      return (
-        +this.timePeriodObject.y * 12 +
-        +this.timePeriodObject.m +
-        +this.timePeriodObject.d / 30
-      );
+  ionViewWillLeave() {
+    if (this.autoSubmitTimeout !== null) {
+      clearTimeout(this.autoSubmitTimeout);
+      this.autoSubmitTimeout = null;
     }
-    return NaN;
+    if (this.resetTimeout !== null) {
+      clearTimeout(this.resetTimeout);
+      this.resetTimeout = null;
+    }
+  }
+
+  generateTmFromPeriod(): number {
+    const y = Number(this.timePeriodObject.y) || 0;
+    const m = Number(this.timePeriodObject.m) || 0;
+    const d = Number(this.timePeriodObject.d) || 0;
+    if (y < 0 || m < 0 || d < 0) {
+      return NaN;
+    }
+    const tm = y * 12 + m + d / 30;
+    return tm > 0 ? tm : NaN;
   }
 
   generateStartEndDate(formRefValue: any): void {
@@ -217,7 +233,8 @@ export class CalculatorPage {
         calc.principal === this.linkData.principal &&
         calc.interest === this.linkData.interest &&
         calc.startDate === this.linkData.startDate &&
-        calc.endDate === this.linkData.endDate
+        calc.endDate === this.linkData.endDate &&
+        (calc.compInt ?? 3) === (this.linkData.compInt ?? 3)
       );
     });
 
@@ -232,19 +249,37 @@ export class CalculatorPage {
     });
 
     this.calcsHistory[0].value = historyArr;
+    // Cap total stored calculation entries to satisfy firestore.rules (<= 500)
+    const maxDays = 100;
+    if (this.calcsHistory.length > maxDays) {
+      this.calcsHistory = this.calcsHistory.slice(0, maxDays);
+    }
 
     LocalStorageUtils.setItem(localStorConsts.calcsHistory, this.calcsHistory);
   }
 
   resetForm(formRef) {
     formRef.resetForm();
-    formRef.form.controls.timePeriodType.setValue('dates');
-    formRef.form.controls.compInt.setValue(3);
-    setTimeout(() => {
-      formRef.form.controls.startDate.setValue(null);
-      formRef.form.controls.endDate.setValue(this.commonService.today);
-    });
+    this.linkData = {
+      timePeriod: { d: null, m: null, y: null },
+      endDate: this.commonService.today,
+      timePeriodType: 'dates',
+      compInt: 3,
+    };
+    this.timePeriodObject = { d: null, m: null, y: null, tm: null };
+    this.intArray = [];
+    this.finalInterest = 0;
     this.showCalculatedData = false;
+    formRef.form.controls.timePeriodType?.setValue('dates');
+    formRef.form.controls.compInt?.setValue(3);
+    if (this.resetTimeout !== null) {
+      clearTimeout(this.resetTimeout);
+    }
+    this.resetTimeout = setTimeout(() => {
+      this.resetTimeout = null;
+      formRef.form.controls.startDate?.setValue(null);
+      formRef.form.controls.endDate?.setValue(this.commonService.today);
+    });
   }
 
   dateInputErrorAlert(isDateType) {

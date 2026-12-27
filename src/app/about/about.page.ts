@@ -1,6 +1,7 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, OnDestroy, ViewChild } from '@angular/core';
 import { AlertController } from '@ionic/angular';
 import { HttpClient } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { CommonService } from '../services/common.service';
@@ -16,7 +17,7 @@ import { DeviceInfo } from '../models/device-info.model';
   styleUrls: ['./about.page.scss'],
   standalone: false,
 })
-export class AboutPage {
+export class AboutPage implements OnDestroy {
   @ViewChild('modal1') modal1: any;
   @ViewChild('select2') select2;
 
@@ -30,6 +31,7 @@ export class AboutPage {
   isWebVersion: boolean = false;
   isUpdateAvailable = false;
   deviceInfo?: DeviceInfo;
+  private releaseSub?: Subscription;
 
   constructor(
     public alertController: AlertController,
@@ -40,27 +42,43 @@ export class AboutPage {
   ) {}
 
   ionViewWillEnter() {
-    this.isWebVersion = Capacitor.getPlatform() != 'web' ? false : true;
+    this.isWebVersion = Capacitor.getPlatform() === 'web';
     this.theme = this.commonService.getTheme();
     this.loadingData = false;
     this.deviceInfo = getDeviceInfo();
+    App.getInfo()
+      .then((suc) => {
+        if (suc?.version) this.currentVersion = suc.version;
+      })
+      .catch(() => {});
+  }
+
+  ionViewWillLeave() {
+    this.releaseSub?.unsubscribe();
+    this.isModalOpen = false;
+    this.modal1?.dismiss();
+  }
+
+  ngOnDestroy() {
+    this.releaseSub?.unsubscribe();
   }
 
   checkForUpdate() {
     this.isModalOpen = false;
-    App.getInfo().then((suc) => {
-      this.currentVersion = suc.version;
-      // this.updateUpdateAvailability();
-    });
-    this.httpClient
+    App.getInfo()
+      .then((suc) => {
+        if (suc?.version) this.currentVersion = suc.version;
+      })
+      .catch(() => {});
+    this.releaseSub?.unsubscribe();
+    this.releaseSub = this.httpClient
       .get('https://api.github.com/repos/gangadhararao29/clida2/releases')
       .subscribe({
         next: (res: Array<any>) => {
-          this.gitHubResponse = res || [];
+          this.gitHubResponse = Array.isArray(res) ? res : [];
           if (this.gitHubResponse[0]?.tag_name) {
             this.latestVersion = this.gitHubResponse[0].tag_name.slice(1);
           }
-          // this.updateUpdateAvailability();
           this.isModalOpen = true;
         },
         error: () => {
@@ -113,15 +131,29 @@ export class AboutPage {
     await alert.present();
   }
 
-  resetData() {
-    this.dataBaseService.deleteDataBase();
-    this.leaseService.deleteDataBase();
-    localStorage.clear();
-    this.changeTheme({ detail: { value: 'auto' } });
-    this.select2.value = 'auto';
-    this.commonService.presentToast(
-      'The factory reset has been completed successfully.',
-    );
+  async resetData() {
+    try {
+      await Promise.all([
+        this.dataBaseService.deleteDataBase(),
+        this.leaseService.deleteDataBase(),
+      ]);
+      Object.values(localStorConsts).forEach((key) =>
+        LocalStorageUtils.removeItem(key),
+      );
+      this.changeTheme({ detail: { value: 'auto' } });
+      if (this.select2) {
+        this.select2.value = 'auto';
+      }
+      this.commonService.presentToast(
+        'The factory reset has been completed successfully.',
+      );
+    } catch {
+      this.commonService.presentToast(
+        'Failed to reset app data.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    }
   }
 
   handleThemeBtnClick() {
@@ -137,11 +169,14 @@ export class AboutPage {
   }
 
   async changeSort(event) {
-    if (event.target.value) {
-      await this.commonService.presentLoading('Sorting data...');
-      event.target.disabled = true;
+    if (!event?.target?.value) return;
+
+    await this.commonService.presentLoading('Sorting data...');
+    event.target.disabled = true;
+    try {
       const clients = await this.dataBaseService.getAllClientsData();
-      clients.map((ele) => {
+      clients.forEach((ele) => {
+        if (!Array.isArray(ele?.data)) return;
         ele.data.sort((a, b) => {
           let keyA = new Date(a.startDate);
           let keyB = new Date(b.startDate);
@@ -149,7 +184,7 @@ export class AboutPage {
             if (a.closedOn) keyA = new Date();
             if (b.closedOn) keyB = new Date();
           }
-          return keyA < keyB ? -1 : +1;
+          return keyA.getTime() - keyB.getTime();
         });
       });
 
@@ -171,14 +206,17 @@ export class AboutPage {
       }
 
       await this.dataBaseService.saveBulkClients(clients, true);
+      this.commonService.presentToast('The data has been sorted successfully.');
+    } catch {
+      this.commonService.presentToast(
+        'Failed to sort data.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
       await this.commonService.dismissLoading();
-      setTimeout(() => {
-        this.commonService.presentToast(
-          'The data has been sorted successfully.',
-        );
-        event.target.disabled = false;
-        event.target.value = null;
-      });
+      event.target.disabled = false;
+      event.target.value = null;
     }
   }
 
@@ -276,10 +314,5 @@ export class AboutPage {
 
     closeList();
     return html.join('');
-  }
-
-  ionViewWillLeave() {
-    this.isModalOpen = false;
-    this.modal1?.dismiss();
   }
 }

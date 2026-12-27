@@ -22,7 +22,10 @@ export class ConsoleLogsPage implements OnInit {
 
   ngOnInit() {
     this.theme = this.commonService.getTheme();
-    // console.log(this.logService.logs());
+  }
+
+  ionViewWillEnter() {
+    this.theme = this.commonService.getTheme();
   }
 
   setOpen(state: boolean) {
@@ -73,11 +76,12 @@ export class ConsoleLogsPage implements OnInit {
     if (log.level === 'error') {
       return !!log.stack;
     }
+    const msg = log.message ?? '';
     if (log.level === 'warn') {
-      const parts = log.message.split('\n');
+      const parts = msg.split('\n');
       return parts.length > 1;
     }
-    return log.message.includes('\n');
+    return msg.includes('\n');
   }
 
   getFirstLine(message: string, level?: string): string {

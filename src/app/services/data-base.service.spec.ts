@@ -95,7 +95,7 @@ describe('DataBaseService', () => {
         name: 'Ada Lovelace',
         data: [{ principal: 100 }, { principal: 200 }],
       };
-      const updateSpy = spyOn(service, 'updateClientRecordByName').and.resolveTo();
+      const updateSpy = spyOn(service, 'updateClientByKey').and.resolveTo();
 
       await service.deleteClientData(clientData, 0, 'client-key');
 
@@ -106,7 +106,7 @@ describe('DataBaseService', () => {
         0,
       );
       expect(clientData.data).toEqual([{ principal: 200 }]);
-      expect(updateSpy).toHaveBeenCalledWith(clientData);
+      expect(updateSpy).toHaveBeenCalledWith('client-key', clientData);
     });
 
     it('deletes the client when its final record is removed', async () => {

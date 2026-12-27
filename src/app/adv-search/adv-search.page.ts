@@ -30,19 +30,27 @@ export class AdvSearchPage implements OnInit {
 
   ngOnInit() {
     const storedValue = LocalStorageUtils.getItem(localStorConsts.sortAndFilterParams);
-    this.sortAndFilterParams = storedValue ? storedValue : [];
-    this.resetDisplayData();
+    this.sortAndFilterParams = Array.isArray(storedValue) ? storedValue : [];
   }
 
   ionViewWillEnter() {
     this.theme = this.commonService.getTheme();
+    this.resetDisplayData();
   }
 
   resetDisplayData() {
-    this.dataBaseService.getAllClientsDataWithKeys().then((res) => {
-      this.displayData = res;
-      this.showNoRecords = this.displayData.length === 0;
-    });
+    this.dataBaseService
+      .getAllClientsDataWithKeys()
+      .then((res) => {
+        this.displayData = Array.isArray(res) ? res : [];
+        this.showNoRecords = this.displayData.length === 0;
+        this.hideSkeletonText = true;
+      })
+      .catch(() => {
+        this.displayData = [];
+        this.showNoRecords = true;
+        this.hideSkeletonText = true;
+      });
   }
 
   addNewParams(formRef) {
@@ -64,12 +72,16 @@ export class AdvSearchPage implements OnInit {
     }
   }
 
-  checkFormValidation(formValue) {
+  checkFormValidation(formValue): boolean {
+    this.removeAllErrors();
     if (formValue.sortBy || formValue.filterBy) {
       if (formValue.filterBy) {
-        this.showFilterRangeErrorText =
-          formValue.filterMin || formValue.filterMax;
-        return this.showFilterRangeErrorText;
+        const min = Number(formValue.filterMin) || 0;
+        const max = Number(formValue.filterMax) || 0;
+        const validRange =
+          min >= 0 && max >= 0 && (min > 0 || max > 0) && (max === 0 || min <= max);
+        this.showFilterRangeErrorText = validRange;
+        return validRange;
       }
       return true;
     } else {
@@ -111,17 +123,22 @@ export class AdvSearchPage implements OnInit {
       return;
     }
 
-    this.dataBaseService.getAllClientsDataWithKeys().then((res) => {
-      this.displayData = res;
-      if (paramsModel.filter.by) {
-        this.filterDataModel(paramsModel);
-      }
-      if (paramsModel.sort.by) {
-        this.sortDataModel(paramsModel);
-      }
-      this.hideSkeletonText = true;
-      this.showNoRecords = this.displayData.length === 0;
-    });
+    this.dataBaseService
+      .getAllClientsDataWithKeys()
+      .then((res) => {
+        this.displayData = Array.isArray(res) ? res : [];
+        if (paramsModel.filter.by) {
+          this.filterDataModel(paramsModel);
+        }
+        if (paramsModel.sort.by) {
+          this.sortDataModel(paramsModel);
+        }
+        this.hideSkeletonText = true;
+        this.showNoRecords = this.displayData.length === 0;
+      })
+      .catch(() => {
+        this.hideSkeletonText = true;
+      });
   }
 
   filterDataModel(paramsModel) {
@@ -131,7 +148,8 @@ export class AdvSearchPage implements OnInit {
     const isPrincipalFilter = paramsModel.filter.by === 'principal';
 
     this.displayData = this.displayData.filter((ele) => {
-      ele.data.data = ele.data.data.filter((rec) => {
+      const records = Array.isArray(ele?.data?.data) ? ele.data.data : [];
+      ele.data.data = records.filter((rec) => {
         if (isPrincipalFilter) {
           const absPrincipal = Math.abs(Number(rec.principal) || 0);
           return absPrincipal >= min && (!hasMax || absPrincipal <= max);
@@ -148,12 +166,10 @@ export class AdvSearchPage implements OnInit {
     if (paramsModel.sort.by === 'time') {
       this.displayData.forEach((ele) => {
         ele.data.data.sort((a, b) => {
-          const keyA = new Date(a.startDate);
-          const keyB = new Date(b.startDate);
-          return (
-            (paramsModel.sort.order === 'asc' ? -1 : 1) *
-            (keyA.getTime() - keyB.getTime())
-          );
+          const keyA = new Date(a.startDate).getTime();
+          const keyB = new Date(b.startDate).getTime();
+          if (Number.isNaN(keyA) || Number.isNaN(keyB)) return 0;
+          return (paramsModel.sort.order === 'asc' ? -1 : 1) * (keyA - keyB);
         });
       });
 
@@ -161,12 +177,10 @@ export class AdvSearchPage implements OnInit {
         const aStart = a.data?.data?.[0]?.startDate;
         const bStart = b.data?.data?.[0]?.startDate;
         if (!aStart || !bStart) return 0;
-        const keyA = new Date(aStart);
-        const keyB = new Date(bStart);
-        return (
-          (paramsModel.sort.order === 'asc' ? -1 : 1) *
-          (keyA.getTime() - keyB.getTime())
-        );
+        const keyA = new Date(aStart).getTime();
+        const keyB = new Date(bStart).getTime();
+        if (Number.isNaN(keyA) || Number.isNaN(keyB)) return 0;
+        return (paramsModel.sort.order === 'asc' ? -1 : 1) * (keyA - keyB);
       });
     }
 
@@ -174,7 +188,7 @@ export class AdvSearchPage implements OnInit {
       this.displayData.sort(
         (a, b) =>
           (paramsModel.sort.order === 'des' ? -1 : 1) *
-          a.data.name.localeCompare(b.data.name)
+          (a.data?.name ?? '').localeCompare(b.data?.name ?? '')
       );
     }
   }
@@ -207,7 +221,13 @@ export class AdvSearchPage implements OnInit {
   }
 
   formatAmount(amount) {
-    const amountInThousands = Math.abs(amount / 1000);
-    return amountInThousands > 1 ? amount / 1000 + 'K' : amount;
+    if (amount === null || amount === undefined || Number.isNaN(Number(amount))) {
+      return '';
+    }
+    const num = Number(amount);
+    const amountInThousands = Math.abs(num / 1000);
+    return amountInThousands >= 1
+      ? `${Math.round((num / 1000) * 100) / 100}K`
+      : num;
   }
 }

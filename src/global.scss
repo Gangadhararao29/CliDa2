@@ -116,6 +116,12 @@ ion-modal {
   }
 }
 
+.successToastClass,
+.failedToastClass,
+.warningToastClass {
+  white-space: pre-line;
+}
+
 .successToastClass {
   --background: var(--ion-color-success);
   --color: var(--ion-color-success-contrast);

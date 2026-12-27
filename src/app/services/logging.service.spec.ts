@@ -60,4 +60,24 @@ describe('LoggingService', () => {
       },
     ]);
   });
+
+  it('logs the record at the specified index for delete operations', () => {
+    const client = {
+      name: 'Ada Lovelace',
+      data: [
+        { principal: 1000, interest: 1.2 },
+        { principal: 5000, interest: 1.8 },
+      ],
+    };
+
+    service.addOperationLog('delete', client, [], 1);
+
+    expect(LocalStorageUtils.getItem(localStorConsts.logs)).toEqual([
+      {
+        operation: 'delete',
+        modifiedOn: service.today,
+        data: { name: 'Ada Lovelace', principal: 5000, interest: 1.8 },
+      },
+    ]);
+  });
 });

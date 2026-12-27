@@ -41,52 +41,81 @@ export class ApproveModalComponent implements OnInit {
     this.closingAmount = 0;
   }
 
-  onSubmit(formRef) {
-    if (formRef.valid) {
-      const oldData = { ...this.data };
-      const index = this.client.data.findIndex((res) => res.id === oldData.id);
+  async onSubmit(formRef) {
+    if (!formRef.valid) return;
 
-      if (this.hideApprovedControls || formRef.value.closeCurrentRecord) {
-        this.client.data[index].closedOn = formRef.value.closedOn;
-        this.client.data[index].closedAmount = +formRef.value.closedAmount;
+    const oldData = { ...this.data };
+    const index = Array.isArray(this.client?.data)
+      ? this.client.data.findIndex((res) => res.id === oldData.id)
+      : -1;
+    if (index === -1) {
+      this.commonService.presentToast(
+        'Record not found.',
+        'failedToastClass',
+        'alert-outline',
+      );
+      return;
+    }
 
-        if (formRef.value.addNewRecord) {
-          this.client.data.push({
-            id: Date.now(),
-            principal: this.approvedAmount - +formRef.value.closedAmount,
-            interest: this.client.data[index].interest,
-            startDate: formRef.value.closedOn,
-          });
-        }
-      }
+    const updatedClient = {
+      ...this.client,
+      data: this.client.data.map((r) => ({ ...r })),
+    };
 
-      if (!this.hideApprovedControls && formRef.value.updateComments) {
-        const paymentDetails = `Paid ₹ ${this.isd.format(
-          formRef.value.closedAmount,
-        )} on ${formRef.value.closedOn.split('-').reverse().join('/')}`;
-        const balanceAmount = `Balance Amt: ₹ ${this.isd.format(
-          this.approvedAmount - +formRef.value.closedAmount,
-        )}`;
-        const newRecordAdded =
-          formRef.value.addNewRecord && formRef.value.closeCurrentRecord
-            ? '\nNew record added.'
-            : '';
+    if (this.hideApprovedControls || formRef.value.closeCurrentRecord) {
+      updatedClient.data[index].closedOn = formRef.value.closedOn;
+      updatedClient.data[index].closedAmount = +formRef.value.closedAmount;
 
-        this.client.data[index].comments = `${
-          this.client.data[index].comments
-            ? this.client.data[index].comments + '\n'
-            : ''
-        }${paymentDetails}\n${balanceAmount}${newRecordAdded}`;
-      }
-
-      this.commonService.presentLoading('Closing record...', 1000);
-
-      this.dataBaseService
-        .approveClientData(this.client, oldData, index)
-        .then(() => {
-          this.modalController.dismiss();
-          this.commonService.pageRefreshEmitter.next(this.client);
+      if (formRef.value.addNewRecord) {
+        updatedClient.data.push({
+          id: Date.now(),
+          principal:
+            Math.round(
+              (this.approvedAmount - +formRef.value.closedAmount) * 100,
+            ) / 100,
+          interest: updatedClient.data[index].interest,
+          startDate: formRef.value.closedOn,
         });
+      }
+    }
+
+    if (!this.hideApprovedControls && formRef.value.updateComments) {
+      const paymentDetails = `Paid ₹ ${this.isd.format(
+        formRef.value.closedAmount,
+      )} on ${formRef.value.closedOn.split('-').reverse().join('/')}`;
+      const balanceAmount = `Balance Amt: ₹ ${this.isd.format(
+        this.approvedAmount - +formRef.value.closedAmount,
+      )}`;
+      const newRecordAdded =
+        formRef.value.addNewRecord && formRef.value.closeCurrentRecord
+          ? '\nNew record added.'
+          : '';
+
+      updatedClient.data[index].comments = `${
+        updatedClient.data[index].comments
+          ? updatedClient.data[index].comments + '\n'
+          : ''
+      }${paymentDetails}\n${balanceAmount}${newRecordAdded}`;
+    }
+
+    await this.commonService.presentLoading('Closing record...');
+    try {
+      await this.dataBaseService.approveClientData(
+        updatedClient,
+        oldData,
+        index,
+      );
+      this.client.data = updatedClient.data;
+      this.modalController.dismiss();
+      this.commonService.pageRefreshEmitter.next(updatedClient);
+    } catch {
+      this.commonService.presentToast(
+        'Failed to close record.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
     }
   }
 
@@ -96,21 +125,26 @@ export class ApproveModalComponent implements OnInit {
 
   calculateClosedDetails(event, data, closedOn?) {
     if (event.target.name === 'closedOn') {
+      const nextDate = event.target.value;
+      if (!nextDate) {
+        this.approvedAmount = 0;
+        this.hideApprovedControls = true;
+        return;
+      }
       this.approvedAmount =
-        data.principal + this.calculateInterest(data, event.target.value);
+        Number(data.principal) + this.calculateInterest(data, nextDate);
+      const diff = Math.abs(this.closingAmount - this.approvedAmount);
+      this.hideApprovedControls = diff <= 1;
     }
 
     if (event.target.name === 'closedAmount') {
       this.closingAmount = Number(event.target.value) || 0;
+      const dateVal = closedOn?.value || this.today;
       this.approvedAmount =
-        data.principal + this.calculateInterest(data, closedOn.value);
+        Number(data.principal) + this.calculateInterest(data, dateVal);
 
       const diff = Math.abs(this.closingAmount - this.approvedAmount);
-      if (diff > 1) {
-        this.hideApprovedControls = false;
-      } else {
-        this.hideApprovedControls = true;
-      }
+      this.hideApprovedControls = diff <= 1;
     }
   }
 
@@ -126,7 +160,7 @@ export class ApproveModalComponent implements OnInit {
   }
 
   stopDefaultSubmit(e) {
-    if (e.keyCode == 13) {
+    if (e.key === 'Enter') {
       e.preventDefault();
     }
   }

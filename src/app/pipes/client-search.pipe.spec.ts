@@ -61,4 +61,17 @@ describe('ClientsSearchPipe', () => {
       nearMatchClient,
     ]);
   });
+
+  it('does not match interest rates when searching with lakh shorthand', () => {
+    const clientWithTwoPercent = {
+      data: { name: 'Lambda', data: [{ principal: 50000, interest: 2 }] },
+    };
+    const clientWithTwoLakhs = {
+      data: { name: 'Mu', data: [{ principal: 200000, interest: 1.5 }] },
+    };
+
+    expect(
+      pipe.transform([clientWithTwoPercent, clientWithTwoLakhs], '2L'),
+    ).toEqual([clientWithTwoLakhs]);
+  });
 });
