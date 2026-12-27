@@ -151,7 +151,8 @@ export class LeasesComponent implements OnInit {
   }
 
   createLeaseClient(): LeaseClient {
-    const lastYear = Number(this.pendingYears[0]) || this.rawDate.getFullYear();
+    const lastYear =
+      Number(this.pendingYears[0]) || this.leaseService.getCurrentLeaseYear();
 
     return {
       id: Date.now(),
@@ -182,7 +183,11 @@ export class LeasesComponent implements OnInit {
   private computeCalculationResults(
     lease: LeaseClient,
   ): { results: Array<CalculationResult>; total: number } | null {
-    if (!lease || !Array.isArray(lease.transactions) || lease.transactions.length === 0) {
+    if (
+      !lease ||
+      !Array.isArray(lease.transactions) ||
+      lease.transactions.length === 0
+    ) {
       return null;
     }
 
@@ -302,7 +307,7 @@ export class LeasesComponent implements OnInit {
     if (trans) {
       return this.getYearFromDate(trans.startDate).toString();
     }
-    return (this.getYearFromDate(new Date()) - 1).toString();
+    return this.leaseService.getCurrentLeaseYear().toString();
   }
 
   getYearFromDate(date) {
@@ -391,8 +396,13 @@ export class LeasesComponent implements OnInit {
     }
 
     if (this.formRef?.value) {
-      this.activeLease.name = this.formRef.value.name || this.activeLease.name || 'Unknown';
-      if (this.formRef.value.acres !== undefined && this.formRef.value.acres !== null && this.formRef.value.acres !== '') {
+      this.activeLease.name =
+        this.formRef.value.name || this.activeLease.name || 'Unknown';
+      if (
+        this.formRef.value.acres !== undefined &&
+        this.formRef.value.acres !== null &&
+        this.formRef.value.acres !== ''
+      ) {
         this.activeLease.acres = Number(this.formRef.value.acres);
       }
       if (this.formRef.value.endDate) {
@@ -401,7 +411,11 @@ export class LeasesComponent implements OnInit {
       if (this.formRef.value.notes !== undefined) {
         this.activeLease.notes = this.formRef.value.notes ?? '';
       }
-      if (this.formRef.value.lastPaidYear !== undefined && this.formRef.value.lastPaidYear !== null && this.formRef.value.lastPaidYear !== '') {
+      if (
+        this.formRef.value.lastPaidYear !== undefined &&
+        this.formRef.value.lastPaidYear !== null &&
+        this.formRef.value.lastPaidYear !== ''
+      ) {
         this.activeLease.lastPaidYear = Number(this.formRef.value.lastPaidYear);
       }
     }
@@ -445,8 +459,7 @@ export class LeasesComponent implements OnInit {
       ...this.activeLease,
       closedTrans: nextClosedTrans,
       transactions: [],
-      lastPaidYear:
-        nextClosedTrans[0]?.year ?? this.activeLease.lastPaidYear,
+      lastPaidYear: nextClosedTrans[0]?.year ?? this.activeLease.lastPaidYear,
     };
 
     try {

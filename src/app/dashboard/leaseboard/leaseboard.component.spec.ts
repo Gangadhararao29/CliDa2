@@ -96,4 +96,76 @@ describe('LeaseboardComponent', () => {
     expect(text).toContain('1.5 Acres');
     expect(text).toContain('Pending:');
   });
+
+  it('should hide years with no records and paginate older/newer records', () => {
+    let baseYear = new Date().getFullYear();
+    if (new Date() < new Date(baseYear, 6, 1)) {
+      baseYear--;
+    }
+
+    const makeTrans = (year: number) => ({
+      year,
+      principal: 60000,
+      amountPerAcre: 30000,
+      acres: 2,
+      interestRate: 0,
+      startDate: `${year}-07-01`,
+      endDate: `${year + 1}-07-01`,
+      timePeriod: { d: 0, m: 0, y: 1, tm: 12 },
+      interest: 0,
+      totalAmount: 60000,
+    });
+
+    const clients: LeaseClient[] = [
+      {
+        id: 1,
+        name: 'Ramesh Kumar',
+        acres: 2,
+        lastPaidYear: baseYear,
+        endDate: `${baseYear + 1}-07-01`,
+        transactions: [],
+        // baseYear - 1 and baseYear - 3 have no records and should be hidden
+        closedTrans: [
+          makeTrans(baseYear),
+          makeTrans(baseYear - 2),
+          makeTrans(baseYear - 4),
+          makeTrans(baseYear - 5),
+        ],
+        notes: '',
+      },
+    ];
+
+    component.leaseClients = clients;
+    component.ngOnChanges({
+      leaseClients: new SimpleChange(null, clients, true),
+    });
+    fixture.detectChanges();
+
+    expect(component.yearlySummaries.map((s) => s.year)).toEqual([
+      baseYear,
+      baseYear - 2,
+      baseYear - 4,
+    ]);
+    expect(component.canShowOlderYears).toBeTrue();
+    expect(component.canShowNewerYears).toBeFalse();
+
+    component.showOlderYears();
+    fixture.detectChanges();
+
+    expect(component.yearlySummaries.map((s) => s.year)).toEqual([
+      baseYear - 5,
+    ]);
+    expect(component.canShowOlderYears).toBeFalse();
+    expect(component.canShowNewerYears).toBeTrue();
+
+    component.showNewerYears();
+    fixture.detectChanges();
+
+    expect(component.yearlySummaries.map((s) => s.year)).toEqual([
+      baseYear,
+      baseYear - 2,
+      baseYear - 4,
+    ]);
+    expect(component.canShowNewerYears).toBeFalse();
+  });
 });
