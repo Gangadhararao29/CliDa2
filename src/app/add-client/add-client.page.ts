@@ -18,6 +18,7 @@ export class AddClientPage {
   today: any;
   theme: string;
   presets = [];
+  private redirectTimeout: ReturnType<typeof setTimeout> | null = null;
 
   transactions: Array<{
     principal: number | null;
@@ -38,11 +39,16 @@ export class AddClientPage {
     this.presets = this.presetService.getPresets();
     this.isAddBtnDisable = false;
 
-    this.dataBaseService.getAllClientsData().then((res) => {
-      this.clientsData = res;
-    });
+    this.dataBaseService
+      .getAllClientsData()
+      .then((res) => {
+        this.clientsData = Array.isArray(res) ? res : [];
+      })
+      .catch(() => {
+        this.clientsData = [];
+      });
 
-    this.formRefVariable.form.patchValue({
+    this.formRefVariable?.form?.patchValue({
       userName: this.activatedRoute.snapshot.queryParamMap.get('name'),
       recordType: 'credit',
     });
@@ -59,17 +65,23 @@ export class AddClientPage {
     }
   }
 
+  ionViewWillLeave() {
+    if (this.redirectTimeout !== null) {
+      clearTimeout(this.redirectTimeout);
+      this.redirectTimeout = null;
+    }
+  }
+
   getCommentHeight(event) {
-    event.target.style.height = 0;
-    event.target.style.height = `${event.target.scrollHeight}px`;
+    this.commonService.getCommentHeight(event);
   }
 
   getUserNameFeedback(userName) {
-    const name: string = userName.control.value;
+    const name: string = (userName?.control?.value ?? '').trim();
 
     if (name) {
       const existingClient = this.clientsData.find(
-        (x) => x.name.toLowerCase() == name.toLowerCase(),
+        (x) => (x?.name ?? '').trim().toLowerCase() === name.toLowerCase(),
       );
       if (existingClient) {
         return 'Client already exists. This record will be added.';
@@ -108,7 +120,7 @@ export class AddClientPage {
   }
 
   async onSubmit(formRef) {
-    if (!formRef.valid) {
+    if (!formRef.valid || !(formRef.value.userName ?? '').trim()) {
       this.commonService.presentToast(
         'Please fill all the fields',
         'failedToastClass',
@@ -118,26 +130,38 @@ export class AddClientPage {
     }
     this.isAddBtnDisable = true;
     await this.commonService.presentLoading('Adding record...');
-    const payload = this.generatePayLoad(formRef.value);
-    await this.dataBaseService.createDataRecords(payload);
-
-    await this.routeToClientList(formRef);
+    try {
+      const payload = this.generatePayLoad(formRef.value);
+      await this.dataBaseService.createDataRecords(payload);
+      await this.routeToClientList(formRef);
+    } catch {
+      this.isAddBtnDisable = false;
+      await this.commonService.dismissLoading();
+      this.commonService.presentToast(
+        'Failed to add record.',
+        'failedToastClass',
+        'alert-circle',
+      );
+    }
   }
 
   async routeToClientList(formRef) {
-    let message = 'These records have been added successfully.';
-    message += formRef.value.multiRecordsSelected
-      ? ''
-      : '<br>Redirecting to the previous tab.';
+    const keepOpen = Boolean(formRef.value.multiRecordsSelected);
+    const message = keepOpen
+      ? 'These records have been added successfully.'
+      : 'These records have been added successfully.\nRedirecting to the previous tab.';
 
     await this.commonService.dismissLoading();
-    setTimeout(() => {
+    if (this.redirectTimeout !== null) {
+      clearTimeout(this.redirectTimeout);
+    }
+    this.redirectTimeout = setTimeout(() => {
+      this.redirectTimeout = null;
       this.isAddBtnDisable = false;
       this.commonService.presentToast(message);
-      if (!formRef.value.multiRecordsSelected) {
+      if (!keepOpen) {
         this.navCtrl.back();
         formRef.resetForm();
-        // Reset transactions to just one after successful submit/navigate
         this.transactions = [
           {
             principal: null,
@@ -146,11 +170,14 @@ export class AddClientPage {
           },
         ];
       } else {
-        this.dataBaseService.getAllClientsData().then((res) => {
-          this.clientsData = res;
-        });
+        this.dataBaseService
+          .getAllClientsData()
+          .then((res) => {
+            this.clientsData = Array.isArray(res) ? res : [];
+          })
+          .catch(() => {});
       }
-    }, 1000);
+    }, 300);
   }
 
   changeRadio(event) {
@@ -180,12 +207,12 @@ export class AddClientPage {
       const principal = this.transactions[transLen - 1].principal;
       const interest = this.transactions[transLen - 1].interest;
 
-      if (principal && interest) {
-        this.presetService.addPreset({ principal, interest });
+      if (principal !== null && principal !== undefined && interest !== null && interest !== undefined && interest >= 0) {
+        const added = this.presetService.addPreset({ principal, interest });
         this.presets = this.presetService.getPresets();
         this.commonService.presentToast(
-          'Preset saved',
-          'successToastClass',
+          added ? 'Preset saved' : 'Preset already exists',
+          added ? 'successToastClass' : 'warningToastClass',
           'bookmark',
         );
       } else {

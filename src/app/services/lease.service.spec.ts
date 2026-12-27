@@ -30,7 +30,12 @@ describe('LeaseService', () => {
 
       expect(database.collection).toHaveBeenCalledWith('leaseClients');
       expect(collection.doc).toHaveBeenCalledWith({ id: 12 });
-      expect(document.update).toHaveBeenCalledWith(client);
+      expect(document.update).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          ...client,
+          lastModifiedOn: jasmine.any(Number),
+        }),
+      );
       expect(collection.add).not.toHaveBeenCalled();
     });
 
@@ -41,7 +46,12 @@ describe('LeaseService', () => {
 
       await service.saveLeaseClients(client);
 
-      expect(collection.add).toHaveBeenCalledWith(client);
+      expect(collection.add).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          ...client,
+          lastModifiedOn: jasmine.any(Number),
+        }),
+      );
       expect(document.update).not.toHaveBeenCalled();
     });
   });

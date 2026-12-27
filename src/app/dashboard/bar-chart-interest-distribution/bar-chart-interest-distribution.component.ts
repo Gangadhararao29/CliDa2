@@ -62,30 +62,34 @@ export class BarChartInterestDistributionComponent implements OnChanges {
   processData(clients: any[]) {
     const step = 0.25;
 
-    const distribution: Record<number, number> = {};
+    const creditsByBucket: Record<number, number> = {};
+    const debitsByBucket: Record<number, number> = {};
 
-    const dataObject = clients
-      .map((c) => c.data.data)
-      .flat()
-      .sort((a, b) => a.interest - b.interest);
+    const dataObject = (Array.isArray(clients) ? clients : [])
+      .flatMap((c) => (Array.isArray(c?.data?.data) ? c.data.data : []));
 
     dataObject.forEach((rec) => {
-      const bucket = Number((Math.ceil(rec.interest / step) * step).toFixed(2));
+      const interest = Number(rec?.interest);
+      const principal = Number(rec?.principal);
+      if (!Number.isFinite(interest) || !Number.isFinite(principal)) return;
 
-      distribution[bucket] = (distribution[bucket] ?? 0) + rec.principal;
+      const bucket = Number((Math.ceil(interest / step) * step).toFixed(2));
+      if (principal >= 0) {
+        creditsByBucket[bucket] = (creditsByBucket[bucket] ?? 0) + principal;
+      } else {
+        debitsByBucket[bucket] = (debitsByBucket[bucket] ?? 0) + Math.abs(principal);
+      }
     });
 
-    // Sort buckets numerically
-    const sortedBuckets = Object.keys(distribution)
-      .map(Number)
-      .sort((a, b) => a - b);
+    const sortedBuckets = Array.from(
+      new Set([
+        ...Object.keys(creditsByBucket).map(Number),
+        ...Object.keys(debitsByBucket).map(Number),
+      ]),
+    ).sort((a, b) => a - b);
 
-    const positiveData = sortedBuckets.map((b) =>
-      distribution[b] >= 0 ? distribution[b] : 0
-    );
-    const negativeData = sortedBuckets.map((b) =>
-      distribution[b] < 0 ? Math.abs(distribution[b]) : 0
-    );
+    const positiveData = sortedBuckets.map((b) => creditsByBucket[b] ?? 0);
+    const negativeData = sortedBuckets.map((b) => debitsByBucket[b] ?? 0);
 
     this.barChartData = {
       labels: sortedBuckets.map((b) => b.toFixed(2)),

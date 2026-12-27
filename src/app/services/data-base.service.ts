@@ -56,35 +56,48 @@ export class DataBaseService {
   }
 
   async bulkUpdateClientByKey(key, clientData, action) {
+    const cleanDoc = {
+      ...clientData,
+      data: Array.isArray(clientData?.data) ? [...clientData.data] : [],
+    };
+    delete cleanDoc.id;
+
     switch (action) {
       case 'approve': {
-        const approvedRecords = clientData.data.filter((r) => r.bulkApproved);
+        const approvedRecords = cleanDoc.data.filter((r) => r?.bulkApproved);
+        cleanDoc.data = cleanDoc.data.map(({ bulkApproved, ...rest }) => rest);
+        cleanDoc.lastModifiedOn = Date.now();
+        const result = await this.updateClientByKey(key, cleanDoc);
         this.loggingService.addOperationLog('bulk approve', null, {
-          name: clientData.name,
+          name: cleanDoc.name,
           data: approvedRecords,
         });
-        clientData.data = clientData.data.map(({ bulkApproved, ...rest }) => rest);
-        break;
+        return result;
       }
 
       case 'delete': {
-        const deletedRecords = clientData.data.filter((r) => r.bulkDeleted);
+        const deletedRecords = cleanDoc.data.filter((r) => r?.bulkDeleted);
+        cleanDoc.data = cleanDoc.data
+          .filter((r) => !r?.bulkDeleted)
+          .map(({ bulkDeleted, ...rest }) => rest);
+        const result =
+          cleanDoc.data.length < 1
+            ? await this.deleteClientByKey(key)
+            : await this.updateClientByKey(key, {
+                ...cleanDoc,
+                lastModifiedOn: Date.now(),
+              });
         this.loggingService.addOperationLog('bulk delete', null, {
-          name: clientData.name,
+          name: cleanDoc.name,
           data: deletedRecords,
         });
-
-        clientData.data = clientData.data
-          .filter((r) => !r.bulkDeleted)
-          .map(({ bulkDeleted, ...rest }) => rest);
-        if (clientData.data.length < 1) {
-          return this.deleteClientByKey(key);
-        }
-        break;
+        return result;
       }
+
+      default:
+        cleanDoc.lastModifiedOn = Date.now();
+        return this.updateClientByKey(key, cleanDoc);
     }
-    clientData.lastModifiedOn = Date.now();
-    return this.updateClientByKey(key, clientData);
   }
 
   async createDataRecords(payload) {
@@ -147,10 +160,14 @@ export class DataBaseService {
         const movedRecords = [...clientData.data];
         movedRecords[index] = updatedRecord;
         const existingIds = new Set(
-          existingEntry.data.data.map((r) => r.id),
+          existingEntry.data.data
+            .map((r) => r?.id)
+            .filter((id) => id !== undefined && id !== null),
         );
         existingEntry.data.data.push(
-          ...movedRecords.filter((r) => !existingIds.has(r.id)),
+          ...movedRecords.filter(
+            (r) => r?.id === undefined || r?.id === null || !existingIds.has(r.id),
+          ),
         );
         await this.updateClientByKey(existingEntry.key, existingEntry.data);
         await this.deleteClientByKey(key);
@@ -187,15 +204,16 @@ export class DataBaseService {
     const name = this.commonService.formatToTitleCase(payload.name);
     const index = payload.index;
     const key = payload.key;
-    delete payload.name;
-    delete payload.index;
-    delete payload.key;
+    const updatedRecord = { ...payload };
+    delete updatedRecord.name;
+    delete updatedRecord.index;
+    delete updatedRecord.key;
 
-    this.loggingService.addOperationLog('edit', clientData, payload, index);
+    this.loggingService.addOperationLog('edit', clientData, updatedRecord, index);
 
     clientData.name = name;
     clientData.lastModifiedOn = Date.now();
-    clientData.data[index] = payload;
+    clientData.data[index] = updatedRecord;
     return this.updateClientByKey(key, clientData);
   }
 
@@ -221,7 +239,11 @@ export class DataBaseService {
     }
     clientData.data.splice(index, 1);
     if (clientData.data.length < 1) {
-      await this.deleteClientByKey(key);
+      if (key) {
+        await this.deleteClientByKey(key);
+      } else if (clientData.name) {
+        await this.db.collection('clientsData').doc({ name: clientData.name }).delete();
+      }
       return { data: { data: [] } };
     } else {
       clientData.lastModifiedOn = Date.now();
@@ -266,13 +288,17 @@ export class DataBaseService {
       clients = clients
         .map((client) => ({
           ...client,
-          data: client.data
+          data: (Array.isArray(client?.data) ? client.data : [])
             .filter(
               (record) =>
-                record?.principal && record?.interest && record?.startDate,
+                record?.principal !== null &&
+                record?.principal !== undefined &&
+                record?.interest !== null &&
+                record?.interest !== undefined &&
+                Boolean(record?.startDate),
             )
             .map((record) =>
-              this.commonService.replaceUndefinedWithNull(record),
+              this.commonService.replaceUndefinedWithNull({ ...record }),
             ),
           lastModifiedOn: client.lastModifiedOn || Date.now(),
         }))
@@ -286,7 +312,17 @@ export class DataBaseService {
   }
 
   async loadSampleData(data) {
-    return this.db.collection('clientsData').set(data);
+    const now = Date.now();
+    const stamped = Array.isArray(data)
+      ? data.map((client) => ({
+          ...client,
+          lastModifiedOn:
+            client?.lastModifiedOn && client.lastModifiedOn <= now
+              ? client.lastModifiedOn
+              : now,
+        }))
+      : data;
+    return this.db.collection('clientsData').set(stamped);
   }
 
   async cleanApprovedData() {

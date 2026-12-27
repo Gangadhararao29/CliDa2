@@ -27,6 +27,9 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   };
 
+  private deferredInitTimeout: ReturnType<typeof setTimeout> | null = null;
+  private swCheckTimeout: ReturnType<typeof setTimeout> | null = null;
+
   constructor(
     private alertController: AlertController,
     private notificationService: NotificationService,
@@ -43,7 +46,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.checkForSwUpdates();
 
     // Defer everything else so it doesn't block the first render
-    setTimeout(() => {
+    this.deferredInitTimeout = setTimeout(() => {
+      this.deferredInitTimeout = null;
       this.consoleLogService.initialize();
       this.notificationService.initializeListeners();
       this.notificationService.initializeNotificationCheck();
@@ -52,6 +56,14 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    if (this.deferredInitTimeout !== null) {
+      clearTimeout(this.deferredInitTimeout);
+      this.deferredInitTimeout = null;
+    }
+    if (this.swCheckTimeout !== null) {
+      clearTimeout(this.swCheckTimeout);
+      this.swCheckTimeout = null;
+    }
     this.colorSchemeMediaQuery.removeEventListener(
       'change',
       this.handleSystemThemeChange,
@@ -84,7 +96,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // Slight delay so the subscription above is fully set up
     // before the active check can emit
-    setTimeout(() => this.swUpdate.checkForUpdate(), 100);
+    this.swCheckTimeout = setTimeout(() => {
+      this.swCheckTimeout = null;
+      this.swUpdate.checkForUpdate().catch(() => {});
+    }, 100);
   }
 
   private async showUpdateAlert() {
@@ -98,8 +113,12 @@ export class AppComponent implements OnInit, OnDestroy {
         {
           text: 'Reload',
           cssClass: 'bg-primary',
-          handler: () => {
-            document.location.reload();
+          handler: async () => {
+            try {
+              await this.swUpdate.activateUpdate();
+            } finally {
+              document.location.reload();
+            }
           },
         },
         {

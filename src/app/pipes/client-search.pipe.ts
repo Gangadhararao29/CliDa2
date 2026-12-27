@@ -94,7 +94,7 @@ export class ClientsSearchPipe implements PipeTransform {
   }
 
   transform(clientsArray, searchText) {
-    if (!clientsArray || !searchText) {
+    if (!Array.isArray(clientsArray) || !searchText) {
       return clientsArray;
     }
 
@@ -108,13 +108,10 @@ export class ClientsSearchPipe implements PipeTransform {
       }
 
       const records = client?.data?.data ?? [];
-      if (
-        principalSearch &&
-        records.some((record) =>
+      if (principalSearch) {
+        return records.some((record) =>
           this.matchesPrincipalComparison(record, principalSearch),
-        )
-      ) {
-        return true;
+        );
       }
 
       if (!Number.isNaN(searchNum)) {

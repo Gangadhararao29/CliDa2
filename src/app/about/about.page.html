@@ -98,7 +98,7 @@
             </ion-col>
             <ion-col size="6">
               <ion-button expand="block" color="danger" fill="solid"
-                href="https://github.com/Gangadhararao29/CliDa2/issues" target="_blank">
+                href="https://github.com/Gangadhararao29/CliDa2/issues" target="_blank" rel="noopener noreferrer">
                 <ion-icon name="bug-outline" slot="start"></ion-icon>
                 Report bug
               </ion-button>
@@ -117,7 +117,7 @@
       </ion-card-content>
     </ion-card>
 
-    <ion-modal #modal1 [isOpen]="isModalOpen">
+    <ion-modal #modal1 [isOpen]="isModalOpen" (didDismiss)="setOpen(false)">
       <ng-template>
         <ion-header class="ion-no-border">
           <ion-toolbar>
@@ -157,7 +157,7 @@
                 <!-- <a class="ms-2" [href]="release.assets[0]?.browser_download_url" disabled="true">
                   <ion-icon name="download-outline" size="large"></ion-icon>
                 </a> -->
-                <a class="ms-2" [href]="release.html_url">
+                <a class="ms-2" [href]="release.html_url" target="_blank" rel="noopener noreferrer" aria-label="View release on GitHub">
                   <ion-icon name="logo-github" size="large"></ion-icon>
                 </a>
                 <div class="ms-auto fs-3 text-primary">

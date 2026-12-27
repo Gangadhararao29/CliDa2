@@ -7,9 +7,7 @@ import { IonicModule } from '@ionic/angular';
 import { AboutPageRoutingModule } from './about-routing.module';
 
 import { AboutPage } from './about.page';
-import { HttpClientModule } from '@angular/common/http';
-import { AngularFireModule } from '@angular/fire/compat';
-import { environment } from 'src/environments/environment';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
@@ -18,10 +16,9 @@ import { SharedModule } from '../shared/shared.module';
     FormsModule,
     IonicModule,
     AboutPageRoutingModule,
-    HttpClientModule,
-    AngularFireModule.initializeApp(environment.firebase),
     SharedModule,
   ],
+  providers: [provideHttpClient(withInterceptorsFromDi())],
   declarations: [AboutPage],
 })
 export class AboutPageModule {}

@@ -42,6 +42,10 @@ export class CommonService {
   }
 
   async presentLoading(message = 'Loading...', duration = 5000) {
+    if (this.loadingInstance) {
+      await this.dismissLoading();
+    }
+
     const loadingConfig: LoadingOptions = {
       animated: true,
       spinner: 'lines',
@@ -49,19 +53,26 @@ export class CommonService {
       duration,
     };
 
-    this.loadingInstance = await this.loadingController.create(loadingConfig);
-    this.loadingInstance.present();
+    const instance = await this.loadingController.create(loadingConfig);
+    this.loadingInstance = instance;
+    await instance.present();
   }
 
   async dismissLoading() {
-    if (this.loadingInstance) {
-      await this.loadingInstance.dismiss();
-      this.loadingInstance = null;
+    const instance = this.loadingInstance;
+    this.loadingInstance = null;
+    if (instance) {
+      try {
+        await instance.dismiss();
+      } catch {
+        // Loading overlay may already have been dismissed.
+      }
     }
   }
 
   getCommentHeight(event) {
-    event.target.style.height = 0;
+    if (!event?.target) return;
+    event.target.style.height = '0px';
     event.target.style.height = `${event.target.scrollHeight}px`;
   }
 
@@ -116,32 +127,42 @@ export class CommonService {
   }
 
   setUserPreferences(preferences) {
+    if (!preferences || typeof preferences !== 'object') return;
     const { userPreferences, logs, calcLogs } = preferences;
 
-    LocalStorageUtils.setStringItem(
-      localStorConsts.theme,
-      userPreferences.theme,
-    );
-    LocalStorageUtils.setStringItem(
-      localStorConsts.dashPref,
-      userPreferences.dashPref,
-    );
-    LocalStorageUtils.setStringItem(
-      localStorConsts.isOldStyle,
-      userPreferences.oldStyle,
-    );
-    LocalStorageUtils.setStringItem(
-      localStorConsts.tabSection,
-      userPreferences.tabSection,
-    );
+    if (userPreferences && typeof userPreferences === 'object') {
+      LocalStorageUtils.setStringItem(
+        localStorConsts.theme,
+        userPreferences.theme,
+      );
+      LocalStorageUtils.setStringItem(
+        localStorConsts.dashPref,
+        userPreferences.dashPref,
+      );
+      LocalStorageUtils.setStringItem(
+        localStorConsts.isOldStyle,
+        userPreferences.oldStyle,
+      );
+      LocalStorageUtils.setStringItem(
+        localStorConsts.tabSection,
+        userPreferences.tabSection,
+      );
+    }
 
-    LocalStorageUtils.setItem(localStorConsts.logs, logs || []);
-    LocalStorageUtils.setItem(localStorConsts.calcsHistory, calcLogs || []);
+    LocalStorageUtils.setItem(
+      localStorConsts.logs,
+      Array.isArray(logs) ? logs : [],
+    );
+    LocalStorageUtils.setItem(
+      localStorConsts.calcsHistory,
+      Array.isArray(calcLogs) ? calcLogs : [],
+    );
   }
 
   // Generic data helpers
   formatToTitleCase(name: string) {
-    const trimmedName = name?.trim();
+    const trimmedName = (name ?? '').trim();
+    if (!trimmedName) return '';
     return trimmedName.replace(
       /(^\w|\s\w)(\S*)/g,
       (_, m1, m2) => m1.toUpperCase() + m2.toLowerCase(),

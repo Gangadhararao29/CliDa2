@@ -31,6 +31,7 @@ import { AutoBackupSettings } from '../models/firebase.model';
 export class FirebaseService {
   private currentUser: User | null = null;
   private authUnsubscribe: (() => void) | null = null;
+  private isAutoBackupRunning = false;
 
   constructor(
     private auth: Auth,
@@ -65,9 +66,15 @@ export class FirebaseService {
   async loadCloudData(uid: string): Promise<any> {
     const db = this.firestore;
 
-    //profile section
     const profileRef = this.runInContext(() => doc(db, uid, 'profile'));
-    const profileSnap = await this.runInContext(() => getDoc(profileRef));
+    const clientsRef = this.runInContext(() => doc(db, uid, 'clients'));
+    const leasesRef = this.runInContext(() => doc(db, uid, 'leases'));
+
+    const [profileSnap, clientsSnap, leasesSnap] = await Promise.all([
+      this.runInContext(() => getDoc(profileRef)),
+      this.runInContext(() => getDoc(clientsRef)),
+      this.runInContext(() => getDoc(leasesRef)),
+    ]);
 
     let userPreferences = {};
     let logs = [];
@@ -75,34 +82,17 @@ export class FirebaseService {
 
     if (profileSnap.exists()) {
       const data = profileSnap.data();
-      userPreferences = data['userPreferences'];
-      logs = data['logs'];
-      calcLogs = data['calcLogs'];
+      userPreferences = data['userPreferences'] ?? {};
+      logs = Array.isArray(data['logs']) ? data['logs'] : [];
+      calcLogs = Array.isArray(data['calcLogs']) ? data['calcLogs'] : [];
     }
 
-    //clients section
-    const clientsRef = this.runInContext(() => doc(db, uid, 'clients'));
-    const clientsSnap = await this.runInContext(() => getDoc(clientsRef));
-
-    let clients: any[] = [];
-
-    if (clientsSnap.exists()) {
-      const data = clientsSnap.data();
-
-      // convert object map → array
-      clients = Object.values(data);
-    }
-
-    //leases section
-    const leasesRef = this.runInContext(() => doc(db, uid, 'leases'));
-    const leasesSnap = await this.runInContext(() => getDoc(leasesRef));
-
-    let leases: any[] = [];
-
-    if (leasesSnap.exists()) {
-      const data = leasesSnap.data();
-      leases = Object.values(data);
-    }
+    const clients = clientsSnap.exists()
+      ? Object.values(clientsSnap.data() ?? {})
+      : [];
+    const leases = leasesSnap.exists()
+      ? Object.values(leasesSnap.data() ?? {})
+      : [];
 
     return {
       clients,
@@ -117,55 +107,75 @@ export class FirebaseService {
     const db = this.firestore;
     const batch = this.runInContext(() => writeBatch(db));
 
-    //profile section
+    //profile section (cap lists to satisfy firestore.rules limits)
     const profileRef = this.runInContext(() => doc(db, uid, 'profile'));
+    const safeLogs = Array.isArray(payload.logs)
+      ? payload.logs.slice(-2000)
+      : null;
+    const safeCalcLogs = Array.isArray(payload.calcLogs)
+      ? payload.calcLogs.slice(-500)
+      : null;
 
     batch.set(
       profileRef,
       {
-        userPreferences: payload.userPreferences,
-        logs: payload.logs,
-        calcLogs: payload.calcLogs,
+        userPreferences: payload.userPreferences ?? {},
+        logs: safeLogs,
+        calcLogs: safeCalcLogs,
       },
       { merge: true },
     );
 
     //clients section
-    if (payload.updatedClients || payload.removedClients) {
+    const updatedClients = Array.isArray(payload.updatedClients)
+      ? payload.updatedClients
+      : [];
+    const removedClients = Array.isArray(payload.removedClients)
+      ? payload.removedClients
+      : [];
+    if (updatedClients.length > 0 || removedClients.length > 0) {
       const clientsRef = this.runInContext(() => doc(db, uid, 'clients'));
-      const clientUpdates: any = {};
+      const clientUpdates: Record<string, any> = {};
 
-      // updated clients
-      payload.updatedClients.forEach((client) => {
-        const clientId = client.name;
-        clientUpdates[clientId] = client;
+      updatedClients.forEach((client) => {
+        if (!client?.name) return;
+        clientUpdates[client.name] = client;
       });
 
-      // removed clients
-      payload.removedClients.forEach((client) => {
-        const clientId = client.name;
-        clientUpdates[clientId] = this.runInContext(() => deleteField());
+      removedClients.forEach((client) => {
+        if (!client?.name) return;
+        clientUpdates[client.name] = this.runInContext(() => deleteField());
       });
 
-      batch.set(clientsRef, clientUpdates, { merge: true });
+      if (Object.keys(clientUpdates).length > 0) {
+        batch.set(clientsRef, clientUpdates, { merge: true });
+      }
     }
 
     //leases section
-    if (payload.updatedLeases || payload.removedLeases) {
+    const updatedLeases = Array.isArray(payload.updatedLeases)
+      ? payload.updatedLeases
+      : [];
+    const removedLeases = Array.isArray(payload.removedLeases)
+      ? payload.removedLeases
+      : [];
+    if (updatedLeases.length > 0 || removedLeases.length > 0) {
       const leasesRef = this.runInContext(() => doc(db, uid, 'leases'));
-      const leaseUpdates: any = {};
+      const leaseUpdates: Record<string, any> = {};
 
-      payload.updatedLeases.forEach((lease) => {
-        const leaseId = lease.id.toString();
-        leaseUpdates[leaseId] = lease;
+      updatedLeases.forEach((lease) => {
+        if (lease?.id === undefined || lease?.id === null) return;
+        leaseUpdates[lease.id.toString()] = lease;
       });
 
-      payload.removedLeases.forEach((lease) => {
-        const leaseId = lease.id.toString();
-        leaseUpdates[leaseId] = this.runInContext(() => deleteField());
+      removedLeases.forEach((lease) => {
+        if (lease?.id === undefined || lease?.id === null) return;
+        leaseUpdates[lease.id.toString()] = this.runInContext(() => deleteField());
       });
 
-      batch.set(leasesRef, leaseUpdates, { merge: true });
+      if (Object.keys(leaseUpdates).length > 0) {
+        batch.set(leasesRef, leaseUpdates, { merge: true });
+      }
     }
 
     await batch.commit();
@@ -240,15 +250,20 @@ export class FirebaseService {
 
       const lastBackupDate = this.getLastBackupDate();
       const nextBackupDate = this.getNextBackupDate();
-      if (new Date() > nextBackupDate || !lastBackupDate) {
+      const isInvalidNext =
+        !nextBackupDate || Number.isNaN(nextBackupDate.getTime());
+      if (!lastBackupDate || isInvalidNext || new Date() > nextBackupDate) {
         console.log('[FirebaseService] Running auto backup...');
-        this.runAutoBackup();
+        void this.runAutoBackup();
       }
     });
   }
 
   private async runAutoBackup(): Promise<void> {
-    if (!this.currentUser) return;
+    if (!this.currentUser || this.isAutoBackupRunning) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+    this.isAutoBackupRunning = true;
     try {
       const payload = await this.getModifiedData(true, this.currentUser.uid);
       if (
@@ -268,6 +283,8 @@ export class FirebaseService {
       console.log('[FirebaseService] Auto backup completed successfully');
     } catch (err) {
       console.error('[FirebaseService] Auto backup failed:', err);
+    } finally {
+      this.isAutoBackupRunning = false;
     }
   }
 
@@ -300,7 +317,15 @@ export class FirebaseService {
         const onlineLease = onlineLeases.find((l) => l.id == lease.id);
         if (!onlineLease) return true;
 
-        let hasSamePaidYear =
+        if (lease.lastModifiedOn || onlineLease.lastModifiedOn) {
+          return (
+            !lease.lastModifiedOn ||
+            !onlineLease.lastModifiedOn ||
+            lease.lastModifiedOn > onlineLease.lastModifiedOn
+          );
+        }
+
+        const hasSamePaidYear =
           lease.endDate === onlineLease.endDate &&
           lease.lastPaidYear == onlineLease.lastPaidYear;
 

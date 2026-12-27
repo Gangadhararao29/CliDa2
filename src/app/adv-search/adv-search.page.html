@@ -142,12 +142,11 @@
             <div class="d-flex">
               <ion-item color="light" class="col">
                 <ion-input
-                  interface="popover"
                   id="filterMin"
                   name="filterMin"
-                  ngModel
                   [disabled]="filterBy.value?false:true"
                   type="number"
+                  min="0"
                   #filterMin="ngModel"
                   [ngModel]="0"
                   label="Min. value"
@@ -156,11 +155,10 @@
               </ion-item>
               <ion-item color="light" class="col">
                 <ion-input
-                  interface="popover"
                   id="filterMax"
                   name="filterMax"
                   type="number"
-                  ngModel
+                  min="0"
                   [disabled]="filterBy.value?false:true"
                   #filterMax="ngModel"
                   [ngModel]="0"

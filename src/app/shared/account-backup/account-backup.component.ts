@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import { read, utils, writeFileXLSX } from 'xlsx';
 import { FirebaseService } from '../../services/firebase.service';
 import { AutoBackupSettings } from '../../models/firebase.model';
 import { CommonService } from '../../services/common.service';
@@ -43,7 +42,7 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    this.isWebVersion = Capacitor.getPlatform() !== 'web' ? false : true;
+    this.isWebVersion = Capacitor.getPlatform() === 'web';
     if (this.isWebVersion) {
       this.authUnsubscribe = this.firebaseService.onAuthStateChanged((user) => {
         this.user = user ?? null;
@@ -84,7 +83,7 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
       this.commonService.presentToast('You have signed out successfully.');
     } catch (error) {
       this.commonService.presentToast(
-        'Error signing out: <br>' + error,
+        'Error signing out: ' + String(error),
         'failedToastClass',
         'alert-outline',
       );
@@ -93,17 +92,19 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
 
   async loadCloudData(isSoftRestore = false) {
     try {
-      const res = await this.firebaseService.loadCloudData(this.user?.uid);
+      const uid = this.user?.uid;
+      if (!uid) return;
+      const res = await this.firebaseService.loadCloudData(uid);
       const hasClients = res.clients.length > 0 || res.leases.length > 0;
       if (!hasClients) {
         this.commonService.presentToast('No data was found.');
       } else {
-        this.importHandler(res, !isSoftRestore);
+        await this.importHandler(res, !isSoftRestore);
       }
     } catch (error) {
-      console.log('Error loading cloud data:', error);
+      console.error('Error loading cloud data:', error);
       this.commonService.presentToast(
-        'Error loading cloud data: <br>' + error,
+        'Error loading cloud data: ' + String(error),
         'failedToastClass',
         'alert-outline',
       );
@@ -112,28 +113,30 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
 
   async uploadToCloud(isSoftBackup = false) {
     try {
+      const uid = this.user?.uid;
+      if (!uid) return;
       await this.commonService.presentLoading('Uploading ...');
-      let payload = await this.firebaseService.getModifiedData(
+      const payload = await this.firebaseService.getModifiedData(
         isSoftBackup,
-        this.user?.uid,
+        uid,
       );
 
       await this.commonService.dismissLoading();
 
-      await this.uploadDataAlert(payload);
+      await this.uploadDataAlert(payload, uid);
     } catch (error) {
       console.error('Error uploading data to cloud:', error);
-      this.commonService.dismissLoading();
+      await this.commonService.dismissLoading();
       this.commonService.presentToast(
-        'Error uploading data to cloud: <br>' + error,
+        'Error uploading data to cloud: ' + String(error),
         'failedToastClass',
         'alert-outline',
       );
     }
   }
 
-  async uploadDataAlert(payload: any) {
-    let message = `${payload.updatedClients.length} clients updated<br>${payload.clients.length - payload.updatedClients.length} clients unmodified<br>${payload.removedClients.length} clients removed`;
+  async uploadDataAlert(payload: any, uid: string) {
+    const message = `${payload.updatedClients.length} clients updated\n${payload.clients.length - payload.updatedClients.length} clients unmodified\n${payload.removedClients.length} clients removed`;
 
     const alert = await this.alertController.create({
       header: 'Please confirm to backup your existing data?',
@@ -145,7 +148,7 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
         {
           text: 'Confirm',
           cssClass: 'bg-primary',
-          handler: async () => await this.uploadDataHandler(payload),
+          handler: async () => await this.uploadDataHandler(payload, uid),
         },
         {
           text: 'Cancel',
@@ -158,66 +161,88 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  async uploadDataHandler(payload: any) {
+  async uploadDataHandler(payload: any, uid: string) {
     await this.commonService.presentLoading('Uploading data to cloud...');
-    await this.firebaseService.uploadToCloud(this.user.uid, payload);
-    await this.commonService.dismissLoading();
-    await this.commonService.presentToast('The upload was successful.');
-    LocalStorageUtils.setStringItem(
-      localStorConsts.lastCloudSync,
-      new Date().toISOString(),
-    );
+    try {
+      await this.firebaseService.uploadToCloud(uid, payload);
+      LocalStorageUtils.setStringItem(
+        localStorConsts.lastCloudSync,
+        new Date().toISOString(),
+      );
+      await this.commonService.presentToast('The upload was successful.');
+    } catch (error) {
+      console.error('Error uploading data to cloud:', error);
+      this.commonService.presentToast(
+        'Error uploading data to cloud: ' + String(error),
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
+    }
   }
 
   async importHandler(clientsData, replaceStatus) {
     await this.commonService.presentLoading('Importing data...');
+    try {
+      if (clientsData?.userPreferences) {
+        this.commonService.setUserPreferences(clientsData);
+      }
 
-    if (clientsData?.userPreferences) {
-      this.commonService.setUserPreferences(clientsData);
-    }
+      if (Array.isArray(clientsData?.leases) && (clientsData.leases.length > 0 || replaceStatus)) {
+        await this.leaseService.restoreFromCloud(
+          clientsData.leases,
+          replaceStatus,
+        );
+      }
 
-    if (clientsData?.leases?.length) {
-      await this.leaseService.restoreFromCloud(
-        clientsData.leases,
-        replaceStatus,
-      );
-    }
+      if (Array.isArray(clientsData?.clients) && (clientsData.clients.length > 0 || replaceStatus)) {
+        await this.dataBaseService.saveBulkClients(
+          clientsData.clients,
+          replaceStatus,
+        );
+      }
 
-    if (clientsData?.clients?.length) {
-      await this.dataBaseService.saveBulkClients(
-        clientsData.clients,
-        replaceStatus,
-      );
-    }
-
-    await this.commonService.dismissLoading();
-    setTimeout(() => {
       this.inputClientData = '';
       this.commonService.presentToast(
-        'Data imported successfully. <br> Redirecting to the Clients List tab.',
+        'Data imported successfully.\nRedirecting to the Clients List tab.',
       );
       this.router.navigate(['clients-list']);
-    }, 1000);
+    } catch (error) {
+      console.error('Error importing data:', error);
+      this.commonService.presentToast(
+        'Failed to import data: ' + String(error),
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
+    }
   }
 
   exportData() {
     this.firebaseService.generateBackupResponse().then((backupData) => {
       if (this.fileType === 'json') {
         const clientDataString = JSON.stringify(backupData);
-        this.writeSecretFile(clientDataString);
-        this.nativeSaveByUrl(clientDataString);
+        if (this.isWebVersion) {
+          this.nativeSaveByUrl(clientDataString);
+        } else {
+          this.writeSecretFile(clientDataString);
+        }
       } else {
-        this.excelExport(backupData.clients);
+        void this.excelExport(backupData.clients);
       }
     });
   }
 
-  nativeSaveByUrl(clientsDataString) {
+  nativeSaveByUrl(clientsDataString: string) {
     const a = document.createElement('a');
-    const file = new Blob([clientsDataString], { type: 'text/plain' });
-    a.href = URL.createObjectURL(file);
+    const file = new Blob([clientsDataString], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    a.href = url;
     a.download = `clientsData_${new Date().toJSON().slice(0, 10)}.json`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async writeSecretFile(clientsDataString: string) {
@@ -233,13 +258,12 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
     })
       .then(() => {
         this.commonService.presentToast(
-          `The file has been saved successfully in <br> Documents/${fileName}.`,
+          `The file has been saved successfully in Documents/${fileName}.`,
         );
       })
       .catch((err) => {
-        const errString = 'No data found. <br>' + err.toString().slice(6);
         this.commonService.presentToast(
-          errString,
+          'Failed to save file: ' + String(err),
           'failedToastClass',
           'alert-outline',
         );
@@ -304,17 +328,25 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  excelExport(res) {
+  private sanitizeExcelCell(value: any): any {
+    if (typeof value === 'string' && /^[=+\-@\t\r]/.test(value)) {
+      return `'${value}`;
+    }
+    return value;
+  }
+
+  async excelExport(res) {
+    const { utils, writeFileXLSX } = await import('xlsx');
     const fileName = `clientsData_${new Date().toJSON().slice(0, 10)}.xlsx`;
     const excelArray = [];
-    res.forEach((client) => {
-      client.data.forEach((record) => {
+    (Array.isArray(res) ? res : []).forEach((client) => {
+      (Array.isArray(client?.data) ? client.data : []).forEach((record) => {
         excelArray.push({
-          name: client.name,
+          name: this.sanitizeExcelCell(client.name),
           principal: record.principal,
           interest: record.interest,
           startDate: record.startDate,
-          comments: record.comments,
+          comments: this.sanitizeExcelCell(record.comments),
           closedOn: record.closedOn,
           closedAmount: record.closedAmount,
         });
@@ -331,9 +363,14 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
     if (!file) return;
 
     try {
-      await this.commonService.presentLoading('Importing Excel data...');
-      const wb = read(await file.arrayBuffer());
-      const data = utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      await this.commonService.presentLoading('Reading Excel file...');
+      const { read, utils } = await import('xlsx');
+      const wb = read(await file.arrayBuffer(), { cellDates: true });
+      const firstSheetName = wb.SheetNames?.[0];
+      if (!firstSheetName) {
+        throw new Error('The Excel file does not contain any sheets.');
+      }
+      const data = utils.sheet_to_json(wb.Sheets[firstSheetName]);
       const clientsData = [];
       let id = Date.now();
       data.forEach((record: any) => {
@@ -341,8 +378,14 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
         const formattedName = this.commonService.formatToTitleCase(
           String(record.name),
         );
-        const cleanRecord = { ...record, id: id++ };
+        const cleanRecord: any = { ...record, id: id++ };
         delete cleanRecord.name;
+        if (cleanRecord.startDate instanceof Date) {
+          cleanRecord.startDate = cleanRecord.startDate.toISOString().slice(0, 10);
+        }
+        if (cleanRecord.closedOn instanceof Date) {
+          cleanRecord.closedOn = cleanRecord.closedOn.toISOString().slice(0, 10);
+        }
 
         const clientIndex = clientsData.findIndex(
           (client) => client.name === formattedName,
@@ -358,20 +401,13 @@ export class AccountBackupComponent implements OnInit, OnDestroy {
         }
       });
 
-      await this.dataBaseService.saveBulkClients(clientsData, true);
       await this.commonService.dismissLoading();
-      setTimeout(() => {
-        this.inputClientData = '';
-        this.commonService.presentToast(
-          'Data imported successfully <br>Redirecting to Clients-list tab',
-        );
-        this.router.navigate(['clients-list']);
-      }, 1000);
+      await this.importDataAlert({ clients: clientsData });
     } catch (err) {
       await this.commonService.dismissLoading();
       this.inputClientData = '';
       this.commonService.presentToast(
-        'Failed to import Excel file: ' + err,
+        'Failed to import Excel file: ' + String(err),
         'failedToastClass',
         'alert-outline',
       );

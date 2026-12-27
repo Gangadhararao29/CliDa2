@@ -11,11 +11,11 @@
     [routerLink]="'client-details/' + client.key"
   >
     <ion-label class="client-name text-truncate fw-medium">
-      {{ client?.data.name }}
+      {{ client?.data?.name }}
     </ion-label>
 
     <div slot="end" class="client-badges d-flex flex-wrap justify-content-end gap-1 ms-2">
-      @for (clientDetail of client.data.data; track clientDetail.id ?? $index) {
+      @for (clientDetail of client?.data?.data ?? []; track clientDetail.id ?? $index) {
       <ion-badge [color]="getColor(clientDetail)">
         {{ (clientDetail.principal / 1000).toFixed() + 'K' }}
       </ion-badge>

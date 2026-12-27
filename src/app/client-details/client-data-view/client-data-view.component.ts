@@ -1,6 +1,6 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController } from '@ionic/angular';
+import { AlertController, IonModal } from '@ionic/angular';
 import { DataBaseService } from '../../services/data-base.service';
 import { CalculationService } from '../../services/calculation.service';
 import { CommonService } from '../../services/common.service';
@@ -11,14 +11,16 @@ import { CommonService } from '../../services/common.service';
   styleUrls: ['./client-data-view.component.scss'],
   standalone: false,
 })
-export class ClientDataViewComponent implements OnInit {
+export class ClientDataViewComponent implements OnInit, OnDestroy {
   @Input() data: any;
   @Input() client: any;
   @Input() index: string | number;
   @Output() cleanUp = new EventEmitter<void>();
+  @ViewChild('modal') modal?: IonModal;
 
   isd = Intl.NumberFormat('en-IN');
   today: string;
+  private deleteTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private router: Router,
@@ -75,8 +77,32 @@ export class ClientDataViewComponent implements OnInit {
     ]);
   }
 
+  ngOnDestroy() {
+    if (this.deleteTimeout !== null) {
+      clearTimeout(this.deleteTimeout);
+      this.deleteTimeout = null;
+    }
+    this.dismissModal();
+  }
+
+  dismissModal() {
+    if (this.modal) {
+      void this.modal.dismiss();
+    }
+  }
+
   deleteData(id) {
-    const clientDataIndex = this.client.data.findIndex((data) => data.id == id);
+    const clientDataIndex = Array.isArray(this.client?.data)
+      ? this.client.data.findIndex((data) => data.id == id)
+      : -1;
+    if (clientDataIndex === -1) {
+      this.commonService.presentToast(
+        'Record not found.',
+        'failedToastClass',
+        'alert-outline',
+      );
+      return;
+    }
     this.presentAlertConfirm(clientDataIndex, this.client, this.client.id);
   }
 
@@ -90,15 +116,26 @@ export class ClientDataViewComponent implements OnInit {
       buttons: [
         {
           text: 'Delete',
-          role: 'submit',
+          role: 'destructive',
           cssClass: 'bg-danger',
-          handler: () => {
-            this.commonService.presentLoading('Deleting...', 1000);
-            this.dataBaseService
-              .deleteClientData(clientData, clientDataIndex, key)
-              .then(() => {
-                this.deleteResponseHandler(clientData.data.length);
-              });
+          handler: async () => {
+            await this.commonService.presentLoading('Deleting...');
+            try {
+              await this.dataBaseService.deleteClientData(
+                clientData,
+                clientDataIndex,
+                key,
+              );
+              this.deleteResponseHandler(clientData.data.length);
+            } catch {
+              this.commonService.presentToast(
+                'Failed to delete record.',
+                'failedToastClass',
+                'alert-outline',
+              );
+            } finally {
+              await this.commonService.dismissLoading();
+            }
           },
         },
         {
@@ -112,17 +149,16 @@ export class ClientDataViewComponent implements OnInit {
   }
 
   deleteResponseHandler(length) {
-    setTimeout(() => {
-      if (length < 1) {
-        this.commonService.presentToast(
-          'The client has been deleted completely.<br>Redirecting to the Clients List tab.'
-        );
-        this.router.navigate(['clients-list']);
-      } else {
-        this.commonService.presentToast('The client record has been deleted successfully.');
-
-        this.cleanUp.emit();
-      }
-    }, 1000);
+    if (length < 1) {
+      this.commonService.presentToast(
+        'The client has been deleted completely.\nRedirecting to the Clients List tab.',
+      );
+      this.router.navigate(['clients-list']);
+    } else {
+      this.commonService.presentToast(
+        'The client record has been deleted successfully.',
+      );
+      this.cleanUp.emit();
+    }
   }
 }

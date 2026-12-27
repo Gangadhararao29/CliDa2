@@ -1,6 +1,7 @@
-import { Component, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { Component, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonAccordionGroup } from '@ionic/angular';
+import { ClientDataViewComponent } from './client-data-view/client-data-view.component';
 
 import { CalculationService } from '../services/calculation.service';
 import { CommonService } from '../services/common.service';
@@ -15,11 +16,13 @@ import { localStorConsts, LocalStorageUtils } from '../shared/local-storage';
   styleUrls: ['./client-details.page.scss'],
   standalone: false,
 })
-export class ClientDetailsPage {
+export class ClientDetailsPage implements OnDestroy {
   @ViewChild(IonAccordionGroup, { static: true })
   accordionGroup: IonAccordionGroup;
-  @ViewChildren('modal') modals: QueryList<any>;
+  @ViewChildren(ClientDataViewComponent)
+  clientDataViews: QueryList<ClientDataViewComponent>;
   client: { id: string; name: string; data: any[] };
+  clientNotFound = false;
   clientId: any;
   today: string;
   isd = Intl.NumberFormat('en-IN');
@@ -49,23 +52,39 @@ export class ClientDetailsPage {
   ionViewWillEnter() {
     this.today = this.commonService.today;
     this.selectedChips = [];
+    this.openedAccordion = undefined;
     this.hideSkeletonText = false;
+    this.clientNotFound = false;
     this.theme = this.commonService.getTheme();
     this.clientId = this.activatedRoute.snapshot.params.key;
     this.isOldStyle =
       LocalStorageUtils.getStringItem(localStorConsts.isOldStyle) === 'true';
 
-    this.dataBaseService.getClientByKey(this.clientId).then((res) => {
-      this.client = res || { name: 'Data not found', data: [] };
-      this.client.id = this.clientId;
-      this.updateDependencies(this.client);
-      this.hideSkeletonText = true;
-    });
+    this.dataBaseService
+      .getClientByKey(this.clientId)
+      .then((res) => {
+        if (!res) {
+          this.clientNotFound = true;
+          this.client = { id: this.clientId, name: 'Data not found', data: [] };
+        } else {
+          this.client = { ...res, id: this.clientId };
+        }
+        this.updateDependencies(this.client);
+        this.hideSkeletonText = true;
+      })
+      .catch(() => {
+        this.clientNotFound = true;
+        this.client = { id: this.clientId, name: 'Data not found', data: [] };
+        this.hideSkeletonText = true;
+      });
 
     this.pageRefreshSub?.unsubscribe();
     this.pageRefreshSub = this.commonService.pageRefreshEmitter.subscribe(
       (newClient) => {
-        if (newClient?.data) this.updateDependencies(newClient);
+        if (newClient?.data && (!newClient.id || newClient.id === this.clientId)) {
+          this.client = { ...newClient, id: this.clientId };
+          this.updateDependencies(this.client);
+        }
       },
     );
   }
@@ -117,10 +136,11 @@ export class ClientDetailsPage {
       document.activeElement.blur();
     }
 
-    this.modals.toArray().forEach((element) => {
-      if (element.isCmpOpen) element.dismiss();
-    });
+    this.clientDataViews?.forEach((view) => view.dismissModal());
+    this.pageRefreshSub?.unsubscribe();
+  }
 
+  ngOnDestroy() {
     this.pageRefreshSub?.unsubscribe();
   }
 
@@ -170,7 +190,12 @@ export class ClientDetailsPage {
   }
 
   accordionGroupChange(event: CustomEvent) {
-    const value = Number(event.detail?.value);
+    const rawValue = event.detail?.value;
+    if (rawValue === '' || rawValue === null || rawValue === undefined) {
+      this.openedAccordion = undefined;
+      return;
+    }
+    const value = Number(rawValue);
     this.openedAccordion = Number.isFinite(value) ? value : undefined;
   }
 
@@ -236,62 +261,104 @@ export class ClientDetailsPage {
   //   await alert.present();
   // }
 
-  bulkApproveHandler() {
-    this.commonService.presentLoading('Approving...');
+  async bulkApproveHandler() {
+    if (!this.client?.data?.length || !this.selectedChips.length) return;
+
+    await this.commonService.presentLoading('Approving...');
+
+    const clonedData = this.client.data.map((r) => ({ ...r }));
+    const displayDate = this.today.split('-').reverse().join('/');
+    let approvedCount = 0;
 
     this.selectedChips.forEach((chip) => {
-      const record = this.client.data.find((r) => r.id === chip.id);
-      const displayDate = this.today.split('-').reverse().join('/');
+      const record = clonedData.find((r) => r.id === chip.id);
       if (record && !record.closedOn) {
         record.closedOn = this.today;
-        record.closedAmount = record.principal + chip.interest;
+        record.closedAmount =
+          Math.round((Number(record.principal) + Number(chip.interest)) * 100) /
+          100;
         record.bulkApproved = true;
         record.comments = record.comments
           ? record.comments + `\nClosed via bulk approve on ${displayDate}.`
           : `Closed via bulk approve on ${displayDate}.`;
+        approvedCount += 1;
       }
     });
 
-    this.dataBaseService
-      .bulkUpdateClientByKey(this.client.id, this.client, 'approve')
-      .then(() => {
-        this.commonService.dismissLoading();
-        this.selectedChips = [];
-        this.updateDependencies(this.client);
-        this.commonService.presentToast('Selected transactions approved');
-      });
+    if (approvedCount === 0) {
+      await this.commonService.dismissLoading();
+      this.commonService.presentToast(
+        'Selected transactions are already closed.',
+        'warningToastClass',
+        'alert-circle-outline',
+      );
+      return;
+    }
+
+    try {
+      await this.dataBaseService.bulkUpdateClientByKey(
+        this.client.id,
+        { ...this.client, data: clonedData },
+        'approve',
+      );
+      this.client.data = clonedData.map(({ bulkApproved, ...rest }) => rest);
+      this.selectedChips = [];
+      this.updateDependencies(this.client);
+      this.commonService.presentToast(
+        `${approvedCount} transaction${approvedCount === 1 ? '' : 's'} approved`,
+      );
+    } catch {
+      this.commonService.presentToast(
+        'Failed to approve selected transactions.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
+    }
   }
 
-  bulkDeleteHandler() {
-    this.commonService.presentLoading('Deleting...');
+  async bulkDeleteHandler() {
+    if (!this.client?.data?.length || !this.selectedChips.length) return;
 
-    const selectedIds = this.selectedChips.map((c) => c.id);
-    this.client.data.forEach((record) => {
-      if (selectedIds.includes(record.id)) {
-        record.bulkDeleted = true;
-      }
-    });
+    await this.commonService.presentLoading('Deleting...');
 
-    this.dataBaseService
-      .bulkUpdateClientByKey(this.client.id, this.client, 'delete')
-      .then(() => {
-        this.commonService.dismissLoading();
-        this.client.data = this.client.data.filter(
-          (record) => !record.bulkDeleted,
+    const selectedIds = new Set(this.selectedChips.map((c) => c.id));
+    const clonedData = this.client.data.map((record) =>
+      selectedIds.has(record.id) ? { ...record, bulkDeleted: true } : { ...record },
+    );
+
+    try {
+      await this.dataBaseService.bulkUpdateClientByKey(
+        this.client.id,
+        { ...this.client, data: clonedData },
+        'delete',
+      );
+      this.client.data = clonedData
+        .filter((record) => !record.bulkDeleted)
+        .map(({ bulkDeleted, ...rest }) => rest);
+      this.selectedChips = [];
+      this.accordionCleanUp();
+      this.updateDependencies(this.client);
+      if (this.client.data.length < 1) {
+        this.commonService.presentToast(
+          'The client has been deleted completely.\nRedirecting to the Clients List tab.',
         );
-        this.selectedChips = [];
-        this.updateDependencies(this.client);
-        if (this.client.data.length < 1) {
-          this.commonService.presentToast(
-            'The client has been deleted completely.<br>Redirecting to the Clients List tab.',
-          );
-          this.router.navigate(['clients-list']);
-        } else {
-          this.commonService.presentToast(
-            'Selected transactions have been deleted successfully.',
-          );
-        }
-      });
+        this.router.navigate(['clients-list']);
+      } else {
+        this.commonService.presentToast(
+          'Selected transactions have been deleted successfully.',
+        );
+      }
+    } catch {
+      this.commonService.presentToast(
+        'Failed to delete selected transactions.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    } finally {
+      await this.commonService.dismissLoading();
+    }
   }
 
   currencyFormatter(value) {

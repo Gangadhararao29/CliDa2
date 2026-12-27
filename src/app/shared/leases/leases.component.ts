@@ -51,26 +51,29 @@ export class LeasesComponent implements OnInit {
   }
 
   initializeYearOptions() {
-    let currentYear = this.rawDate.getFullYear();
-    if (this.rawDate.getMonth() < 7) {
-      currentYear--;
-    }
+    const currentYear = this.leaseService.getCurrentLeaseYear(new Date());
     this.pendingYears = Array.from({ length: 5 }, (_, i) => currentYear - i);
   }
 
   getLeaseClients() {
-    return this.leaseService.getLeaseClients().then((leases) => {
-      this.leaseClients =
-        leases.sort((a, b) => a.lastPaidYear - b.lastPaidYear) ?? [];
-      if (this.leaseClients?.length > 0 && !this.openCalculator) {
-        this.activeLease = this.activeLease ?? this.leaseClients[0];
-        this.isHistoryOpen = true;
-      } else {
-        this.activeLease = this.activeLease ?? this.createLeaseClient();
-        this.isHistoryOpen = false;
-        this.isNewTransaction = true;
-      }
-    });
+    return this.leaseService
+      .getLeaseClients()
+      .then((leases) => {
+        this.leaseClients = (Array.isArray(leases) ? [...leases] : []).sort(
+          (a, b) => (a.lastPaidYear ?? 0) - (b.lastPaidYear ?? 0),
+        );
+        if (this.leaseClients.length > 0 && !this.openCalculator) {
+          this.activeLease = this.activeLease ?? this.leaseClients[0];
+          this.isHistoryOpen = true;
+        } else {
+          this.activeLease = this.activeLease ?? this.createLeaseClient();
+          this.isHistoryOpen = false;
+          this.isNewTransaction = true;
+        }
+      })
+      .catch(() => {
+        this.leaseClients = [];
+      });
   }
 
   private resetCalculationState() {
@@ -339,18 +342,14 @@ export class LeasesComponent implements OnInit {
     const matchedPairs: Array<{ trans: any; calculation: CalculationResult }> =
       [];
 
-    for (const trans of this.activeLease.transactions) {
-      const calculation = this.calculationResults.find(
-        (x) =>
-          x.startDate == trans.startDate &&
-          x.amountPerAcre == trans.amountPerAcre &&
-          x.interestRate == trans.interest,
-      );
+    for (let i = 0; i < this.activeLease.transactions.length; i++) {
+      const trans = this.activeLease.transactions[i];
+      const calculation = this.calculationResults[i];
 
       if (!calculation) {
         this.commonService.presentToast(
           'Error: Missing calculated result for transaction. Please recalculate.',
-          'dangerToastClass',
+          'failedToastClass',
         );
         return;
       }
@@ -358,12 +357,12 @@ export class LeasesComponent implements OnInit {
       matchedPairs.push({ trans, calculation });
     }
 
-    if (this.editingMode) {
-      this.activeLease.closedTrans = [];
-    }
+    const nextClosedTrans: ClosedTransaction[] = this.editingMode
+      ? []
+      : [...(this.activeLease.closedTrans ?? [])];
 
     matchedPairs.forEach(({ trans, calculation }) => {
-      this.activeLease.closedTrans.unshift({
+      nextClosedTrans.push({
         amountPerAcre: trans.amountPerAcre,
         interestRate: trans.interest,
         startDate: trans.startDate,
@@ -377,22 +376,35 @@ export class LeasesComponent implements OnInit {
       });
     });
 
-    this.activeLease.transactions = [];
-    this.activeLease.lastPaidYear =
-      this.activeLease.closedTrans[0]?.year ?? this.activeLease.lastPaidYear;
+    nextClosedTrans.sort((a, b) => b.year - a.year);
+    const updatedLease: LeaseClient = {
+      ...this.activeLease,
+      closedTrans: nextClosedTrans,
+      transactions: [],
+      lastPaidYear:
+        nextClosedTrans[0]?.year ?? this.activeLease.lastPaidYear,
+    };
 
-    this.resetCalculationState();
-    this.isHistoryOpen = true;
-    this.isNewTransaction = false;
-    this.editingMode = false;
-
-    await this.leaseService.saveLeaseClients(this.activeLease);
-    this.leaseClients = await this.leaseService.getLeaseClients();
-    this.commonService.presentToast(
-      'Payment saved successfully',
-      'successToastClass',
-      'checkmark-circle-outline',
-    );
+    try {
+      await this.leaseService.saveLeaseClients(updatedLease);
+      this.activeLease = updatedLease;
+      this.resetCalculationState();
+      this.isHistoryOpen = true;
+      this.isNewTransaction = false;
+      this.editingMode = false;
+      await this.getLeaseClients();
+      this.commonService.presentToast(
+        'Payment saved successfully',
+        'successToastClass',
+        'checkmark-circle-outline',
+      );
+    } catch {
+      this.commonService.presentToast(
+        'Failed to save payment.',
+        'failedToastClass',
+        'alert-outline',
+      );
+    }
   }
 
   async editTransaction(slidingItem: IonItemSliding) {
@@ -431,14 +443,32 @@ export class LeasesComponent implements OnInit {
           text: 'Delete',
           cssClass: 'bg-danger',
           handler: async () => {
-            this.activeLease.closedTrans.splice(index, 1);
-            await this.leaseService.saveLeaseClients(this.activeLease);
-            this.leaseClients = await this.leaseService.getLeaseClients();
-            this.commonService.presentToast(
-              'Transaction deleted successfully',
-              'successToastClass',
-              'trash-outline',
+            const nextClosedTrans = [...(this.activeLease.closedTrans ?? [])];
+            nextClosedTrans.splice(index, 1);
+            const sortedClosed = [...nextClosedTrans].sort(
+              (a, b) => b.year - a.year,
             );
+            const updatedLease: LeaseClient = {
+              ...this.activeLease,
+              closedTrans: sortedClosed,
+              lastPaidYear: sortedClosed[0]?.year ?? null,
+            };
+            try {
+              await this.leaseService.saveLeaseClients(updatedLease);
+              this.activeLease = updatedLease;
+              await this.getLeaseClients();
+              this.commonService.presentToast(
+                'Transaction deleted successfully',
+                'successToastClass',
+                'trash-outline',
+              );
+            } catch {
+              this.commonService.presentToast(
+                'Failed to delete transaction.',
+                'failedToastClass',
+                'alert-outline',
+              );
+            }
           },
         },
       ],

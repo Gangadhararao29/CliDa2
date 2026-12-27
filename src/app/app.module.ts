@@ -31,7 +31,7 @@ registerLocaleData(localeEnIn);
   declarations: [AppComponent],
   imports: [
     BrowserModule,
-    IonicModule.forRoot({ mode: 'md', innerHTMLTemplatesEnabled: true }),
+    IonicModule.forRoot({ mode: 'md', innerHTMLTemplatesEnabled: false }),
     AppRoutingModule,
     ServiceWorkerModule.register('ngsw-worker.js', {
       enabled: !isDevMode(),

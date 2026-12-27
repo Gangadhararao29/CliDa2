@@ -1,4 +1,5 @@
 import { DeviceInfo } from '../models/device-info.model';
+import { localStorConsts, LocalStorageUtils } from './local-storage';
 
 export function getDeviceInfo(): DeviceInfo {
   const ua = navigator.userAgent;
@@ -72,15 +73,11 @@ function generateId(): string {
 let memoryId: string | null = null; // fallback when storage is unavailable
 
 function getOrCreateDeviceId(): string {
-  const key = 'clida_device_id';
-  try {
-    let id = localStorage.getItem(key);
-    if (!id) {
-      id = generateId();
-      localStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    return (memoryId ??= generateId());
+  let id = LocalStorageUtils.getStringItem(localStorConsts.deviceId);
+  if (!id) {
+    id = generateId();
+    LocalStorageUtils.setStringItem(localStorConsts.deviceId, id);
+    id = LocalStorageUtils.getStringItem(localStorConsts.deviceId) ?? (memoryId ??= id);
   }
+  return id;
 }

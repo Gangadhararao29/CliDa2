@@ -26,7 +26,7 @@
     </div>
 
     <div class="form-floating mb-2">
-      <input type="text" class="form-control" id="userName" placeholder="100000" #userName="ngModel" name="userName"
+      <input type="text" class="form-control" id="userName" placeholder="Client name" #userName="ngModel" name="userName"
         [ngModel]="clientName" required [class.is-valid]="userName.valid"
         [class.is-invalid]="userName.invalid &&  formRef.submitted" />
       <label for="userName">Client name</label>
@@ -135,14 +135,14 @@
       <div class="row g-2 mb-2">
         <div class="col-12 col-sm-5">
           <div class="form-floating">
-            <input type="date" class="form-control" id="closedOn" placeholder="29/01/2015"
+            <input type="date" class="form-control" id="closedOn"
               [ngModel]="clientRecord.closedOn" #closedOn="ngModel" name="closedOn" />
             <label for="closedOn">On</label>
           </div>
         </div>
         <div class="col-12 col-sm-7">
           <div class="form-floating">
-            <input type="number" inputmode="decimal" class="form-control" id="closedAmount" placeholder="100000"
+            <input type="number" step="any" inputmode="decimal" class="form-control" id="closedAmount" placeholder="100000"
               [ngModel]="clientRecord.closedAmount" name="closedAmount" #closedAmount="ngModel" />
             <label for="closedAmount">Amount</label>
           </div>
