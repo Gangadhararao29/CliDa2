@@ -12,12 +12,36 @@
           class="fs-5 flex-shrink-0"
           aria-hidden="true"
         ></ion-icon>
-        <span class="fw-bold fs-5">Lease Summary</span>
+        <span class="fw-bold fs-5">Leases</span>
       </div>
     </ion-label>
+    @if (leaseClients && leaseClients.length > 0) {
+      <div slot="end" class="d-flex align-items-center">
+        <ion-button
+          fill="clear"
+          size="small"
+          color="dark"
+          aria-label="Show older lease years"
+          [disabled]="!canShowOlderYears"
+          (click)="showOlderYears()"
+        >
+          <ion-icon name="chevron-back-outline" slot="icon-only"></ion-icon>
+        </ion-button>
+        <ion-button
+          fill="clear"
+          size="small"
+          color="dark"
+          aria-label="Show newer lease years"
+          [disabled]="!canShowNewerYears"
+          (click)="showNewerYears()"
+        >
+          <ion-icon name="chevron-forward-outline" slot="icon-only"></ion-icon>
+        </ion-button>
+      </div>
+    }
   </ion-item>
 
-  <ion-accordion-group class="m-0">
+  <ion-accordion-group class="m-0 leaseboard-list">
     <!-- Show Loading State -->
     @if (isLoading) {
       <div

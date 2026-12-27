@@ -233,7 +233,9 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   getEarnings() {
-    return this.totalArray.reduce((prev, curr) => prev + curr.totalEarnings, 0);
+    return Math.round(
+      this.totalArray.reduce((prev, curr) => prev + curr.totalEarnings, 0),
+    );
   }
 
   getFinalAmount() {

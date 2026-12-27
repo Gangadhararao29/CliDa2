@@ -15,12 +15,43 @@ export class LeaseboardComponent implements OnChanges {
   @Input() theme = 'auto';
   @Input() leaseClients: LeaseClient[] | null = null;
   maxYearsToShow = 2;
+  yearOffset = 0;
+  hasOlderYears = false;
   includeInterest = false;
 
   constructor(private commonService: CommonService) {}
 
+  get yearsPerPage(): number {
+    return this.maxYearsToShow + 1;
+  }
+
+  get canShowOlderYears(): boolean {
+    return this.hasOlderYears;
+  }
+
+  get canShowNewerYears(): boolean {
+    return this.yearOffset > 0;
+  }
+
+  showOlderYears() {
+    if (!this.canShowOlderYears) {
+      return;
+    }
+    this.yearOffset += this.yearsPerPage;
+    this.updateDashboardData();
+  }
+
+  showNewerYears() {
+    if (!this.canShowNewerYears) {
+      return;
+    }
+    this.yearOffset = Math.max(0, this.yearOffset - this.yearsPerPage);
+    this.updateDashboardData();
+  }
+
   ngOnChanges(changes: SimpleChanges) {
     if (changes['leaseClients']) {
+      this.yearOffset = 0;
       this.updateDashboardData();
     }
   }
@@ -28,15 +59,36 @@ export class LeaseboardComponent implements OnChanges {
   private updateDashboardData() {
     this.isLoading = true;
 
+    const clients = this.leaseClients ?? [];
+    if (clients.length === 0) {
+      this.yearlySummaries = [];
+      this.hasOlderYears = false;
+      this.isLoading = false;
+      return;
+    }
+
     let currentYear = new Date().getFullYear();
     const cutOffDate = new Date(currentYear, 6, 1);
     if (new Date() < cutOffDate) {
       currentYear--;
     }
 
+    const hasClientWithoutClosedTrans = clients.some(
+      (client) => !client.closedTrans || client.closedTrans.length === 0,
+    );
+
+    let oldestYearToCompute = currentYear - (this.yearOffset + this.maxYearsToShow);
+    if (!hasClientWithoutClosedTrans) {
+      const closedYears = clients.flatMap((client) =>
+        (client.closedTrans ?? []).map((t) => Number(t.year)),
+      );
+      const earliestClosedYear = Math.min(...closedYears);
+      oldestYearToCompute = Math.min(currentYear, earliestClosedYear);
+    }
+
     const pastYears = [];
-    for (let i = this.maxYearsToShow; i >= 0; i--) {
-      pastYears.unshift(currentYear - i);
+    for (let year = currentYear; year >= oldestYearToCompute; year--) {
+      pastYears.push(year);
     }
 
     const summaries = pastYears.map((year) => {
@@ -93,7 +145,18 @@ export class LeaseboardComponent implements OnChanges {
       }
     });
 
-    this.yearlySummaries = summaries;
+    const nonEmptySummaries = summaries.filter((s) => s.totalClients > 0);
+    if (hasClientWithoutClosedTrans) {
+      this.hasOlderYears = true;
+    } else {
+      this.hasOlderYears =
+        this.yearOffset + this.yearsPerPage < nonEmptySummaries.length;
+    }
+
+    this.yearlySummaries = nonEmptySummaries.slice(
+      this.yearOffset,
+      this.yearOffset + this.yearsPerPage,
+    );
 
     this.isLoading = false;
   }
